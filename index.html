@@ -1,0 +1,3287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Домашний Шеф & Умная Корзина</title>
+  <!-- Официальный скрипт Telegram Web App -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Google Fonts: Cormorant Garamond (акцентные заголовки) + Manrope (интерфейс) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & BASE RESET (Kinfolk / Bon Appétit Minimalism)
+       ========================================================================== */
+    :root {
+      --bg-main: #FAF6F0;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F3EDE3;
+      --text-primary: #26211D;
+      --text-secondary: #6E655F;
+      --border: #EAE2D6;
+      --accent: #C9822B;
+      --accent-hover: #B06E1E;
+      --accent-soft: rgba(201, 130, 43, 0.12);
+      --olive: #5A7247;
+      --olive-soft: rgba(90, 114, 71, 0.12);
+      --blue: #4A7C9B;
+      --blue-soft: rgba(74, 124, 155, 0.12);
+      --berry: #B83B6E;
+      --berry-soft: rgba(184, 59, 110, 0.12);
+      --shadow-sm: 0 2px 10px rgba(38, 33, 29, 0.04);
+      --shadow-md: 0 8px 24px rgba(38, 33, 29, 0.06);
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: #EFE9DF;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Центрированный мобильный контейнер (max-width 480px на десктопе) */
+    .app-shell {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: var(--bg-main);
+      position: relative;
+      box-shadow: 0 0 40px rgba(38, 33, 29, 0.08);
+      padding-bottom: calc(86px + var(--safe-bottom));
+    }
+
+    h1, h2, h3, .serif {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+    }
+
+    button, input {
+      font-family: var(--font-sans);
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    /* ==========================================================================
+       2. HEADER & NAVIGATION
+       ========================================================================== */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 246, 240, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      line-height: 1.05;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .text-btn {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding: 6px 10px;
+      border-radius: 10px;
+      transition: background 0.2s;
+    }
+
+    .text-btn:hover {
+      background: var(--bg-soft);
+      color: var(--text-primary);
+    }
+
+    /* Нижняя фиксированная навигация */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(10px + var(--safe-bottom));
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 4px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      right: calc(50% - 22px);
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-badge.berry {
+      background: var(--berry);
+    }
+
+    /* ==========================================================================
+       3. COMMON UI COMPONENTS
+       ========================================================================== */
+    .container {
+      padding: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.2s, transform 0.15s;
+      box-shadow: 0 6px 16px rgba(201, 130, 43, 0.24);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.98);
+      background: var(--bg-soft);
+    }
+
+    .btn-olive {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--olive);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 16px rgba(90, 114, 71, 0.22);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-olive { background: var(--olive-soft); color: var(--olive); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent-hover); }
+    .badge-berry { background: var(--berry-soft); color: var(--berry); }
+    .badge-soft { background: var(--bg-soft); color: var(--text-secondary); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: all 0.18s ease;
+    }
+
+    .chip.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .chip.selected-olive {
+      background: var(--olive);
+      border-color: var(--olive);
+      color: #FFFFFF;
+    }
+
+    .chip.selected-berry {
+      background: var(--berry);
+      border-color: var(--berry);
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       4. WIZARD STYLES
+       ========================================================================== */
+    .wizard-progress-wrap {
+      padding: 14px 18px 4px;
+    }
+
+    .wizard-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 5px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .step-title {
+      font-size: 30px;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .servings-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .servings-controls {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .stepper-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 26px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+      transition: all 0.15s;
+    }
+
+    .stepper-btn:active {
+      transform: scale(0.92);
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .servings-num {
+      font-family: var(--font-serif);
+      font-size: 56px;
+      font-weight: 700;
+      line-height: 1;
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .cat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+
+    .cat-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 4px 14px rgba(201, 130, 43, 0.1);
+    }
+
+    .cat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+
+    .cat-name {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .appliance-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .appliance-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      text-align: left;
+      transition: all 0.18s;
+    }
+
+    .appliance-card.selected {
+      border-color: var(--accent);
+      background: #FFFBF5;
+    }
+
+    .appliance-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-primary);
+    }
+
+    .appliance-card.selected .appliance-icon {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .time-option {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 15px;
+      transition: all 0.18s;
+    }
+
+    .time-option.selected {
+      border-color: var(--accent);
+      background: #FFFBF5;
+      color: var(--accent-hover);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .text-input {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .wizard-footer {
+      display: flex;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    /* ==========================================================================
+       5. RECIPE CARDS & RESULTS
+       ========================================================================== */
+    .recipe-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .recipe-card:active {
+      transform: scale(0.99);
+    }
+
+    .recipe-img-wrap {
+      position: relative;
+      height: 186px;
+      background: #E8DFD1;
+      overflow: hidden;
+    }
+
+    .recipe-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .recipe-fallback {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #3A322C 0%, #6D513B 55%, #C9822B 100%);
+      color: #FAF6F0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 18px;
+    }
+
+    .fav-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      z-index: 2;
+    }
+
+    .fav-btn.active {
+      color: var(--berry);
+    }
+
+    .almost-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(38, 33, 29, 0.85);
+      color: #FAF6F0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+    }
+
+    .recipe-body {
+      padding: 16px;
+    }
+
+    .recipe-title {
+      font-size: 23px;
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .price-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    /* ==========================================================================
+       6. DETAIL VIEW
+       ========================================================================== */
+    .detail-hero {
+      position: relative;
+      height: 250px;
+      background: #3A322C;
+    }
+
+    .detail-back {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 5;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+
+    .detail-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .section-heading {
+      font-size: 22px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .econ-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .econ-box {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .econ-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .econ-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .kbzhu-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+      background: var(--bg-soft);
+      border-radius: var(--radius-sm);
+      padding: 10px 6px;
+      margin-bottom: 12px;
+    }
+
+    .kbzhu-item strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .kbzhu-item span {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .harm-scale {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5A7247 0%, #C9822B 55%, #B83B6E 100%);
+      position: relative;
+      margin: 10px 0 8px;
+    }
+
+    .harm-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--text-primary);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .ing-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .ing-item.in-fridge {
+      background: var(--olive-soft);
+      border-color: rgba(90, 114, 71, 0.3);
+    }
+
+    .ing-item.modified {
+      border-color: var(--accent);
+      background: #FFF9F0;
+    }
+
+    /* AI Chef Box */
+    .ai-box {
+      background: linear-gradient(180deg, #FFFDF9 0%, #FAF3E8 100%);
+      border: 1.5px solid rgba(201, 130, 43, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .ai-log {
+      background: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    /* Timeline */
+    .timeline-item {
+      display: flex;
+      gap: 12px;
+      padding-bottom: 12px;
+      position: relative;
+    }
+
+    .timeline-item:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 14px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .timeline-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--blue);
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .timeline-time {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--blue);
+      margin-bottom: 2px;
+    }
+
+    /* Steps & Timers */
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 10px;
+      background: var(--bg-main);
+    }
+
+    .step-card.step-modified {
+      border-color: var(--accent);
+      background: #FFF9F0;
+    }
+
+    .step-num {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .timer-pill.running {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .timer-pill.done {
+      background: var(--olive);
+      color: #fff;
+    }
+
+    /* ==========================================================================
+       7. SMART CART & STORES
+       ========================================================================== */
+    .store-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .store-row.active {
+      border-color: var(--accent);
+      background: #FFFBF5;
+      box-shadow: 0 4px 12px rgba(201, 130, 43, 0.12);
+    }
+
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .cart-item.bought {
+      opacity: 0.55;
+      background: var(--bg-soft);
+    }
+
+    .cart-item.bought .cart-name {
+      text-decoration: line-through;
+    }
+
+    .cart-item.missing-in-store {
+      border-color: rgba(184, 59, 110, 0.35);
+      background: #FFF8FA;
+    }
+
+    .check-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .cart-item.bought .check-circle {
+      background: var(--olive);
+      border-color: var(--olive);
+    }
+
+    .store-link-btn {
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .store-link-btn:active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      z-index: 100;
+      background: var(--text-primary);
+      color: #FAF6F0;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state h3 {
+      font-size: 24px;
+      margin: 12px 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="app">
+    <!-- Toast уведомления -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Верхняя панель -->
+    <header class="top-bar" id="topBar"></header>
+
+    <!-- Основной контент -->
+    <main id="mainContent"></main>
+
+    <!-- Нижняя навигация -->
+    <nav class="bottom-nav" id="bottomNav"></nav>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. TELEGRAM WEB APP SAFE WRAPPER & AUDIO/HAPTIC HELPERS
+       ========================================================================== */
+    const TG = (() => {
+      const webApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      return {
+        init() {
+          try {
+            if (webApp) {
+              webApp.ready();
+              webApp.expand();
+              if (webApp.setHeaderColor) webApp.setHeaderColor('#FAF6F0');
+              if (webApp.setBackgroundColor) webApp.setBackgroundColor('#FAF6F0');
+            }
+          } catch (e) { /* safe fallback outside Telegram */ }
+        },
+        haptic(type = 'light') {
+          try {
+            if (!webApp || !webApp.HapticFeedback) return;
+            if (type === 'select') webApp.HapticFeedback.selectionChanged();
+            else if (type === 'success' || type === 'warning' || type === 'error') {
+              webApp.HapticFeedback.notificationOccurred(type);
+            } else {
+              webApp.HapticFeedback.impactOccurred(type);
+            }
+          } catch (e) {}
+        },
+        openLink(url) {
+          this.haptic('light');
+          try {
+            if (webApp && webApp.openLink) {
+              webApp.openLink(url);
+              return;
+            }
+          } catch (e) {}
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      };
+    })();
+
+    function playTimerChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.16);
+          gain.gain.setValueAtTime(0.18, now + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.5);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.16);
+          osc.stop(now + i * 0.16 + 0.55);
+        });
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    /* ==========================================================================
+       2. MINIMALIST SVG ICONS
+       ========================================================================== */
+    const ICONS = {
+      spark: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>`,
+      heart: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      heartFill: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+      cart: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>`,
+      back: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+      clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`,
+      check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      refresh: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
+      copy: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+      trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
+      external: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+      stove: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="2"/><circle cx="15.5" cy="9.5" r="2"/><line x1="7" y1="16" x2="17" y2="16"/></svg>`,
+      oven: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="8" x2="21" y2="8"/><rect x="6" y="11" width="12" height="7" rx="1"/></svg>`,
+      blender: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12l-1.5 11h-9L6 3z"/><rect x="7" y="14" width="10" height="7" rx="2"/><circle cx="12" cy="17.5" r="1"/></svg>`,
+      micro: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><rect x="5" y="8" width="10" height="8" rx="1"/><circle cx="18.5" cy="10" r="1"/><circle cx="18.5" cy="14" r="1"/></svg>`,
+      airfryer: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6z"/><line x1="5" y1="12" x2="19" y2="12"/><line x1="10" y1="16" x2="14" y2="16"/></svg>`,
+      toaster: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7z"/><line x1="8" y1="7" x2="8" y2="4"/><line x1="16" y1="7" x2="16" y2="4"/></svg>`
+    };
+
+    /* ==========================================================================
+       3. CATALOG: STORES, CATEGORIES, APPLIANCES, BAN-LIST, INGREDIENTS
+       ========================================================================== */
+    const STORES = [
+      { id: 'perekrestok', name: 'Перекрёсток', mult: 1.06, url: q => `https://www.perekrestok.ru/cat/search?search=${encodeURIComponent(q)}` },
+      { id: 'lenta',       name: 'Лента',       mult: 1.02, url: q => `https://lenta.com/search/?searchText=${encodeURIComponent(q)}` },
+      { id: 'pyaterochka', name: 'Пятёрочка',   mult: 0.96, url: q => `https://5ka.ru/search/?text=${encodeURIComponent(q)}` },
+      { id: 'magnit',      name: 'Магнит',      mult: 0.95, url: q => `https://magnit.ru/search?q=${encodeURIComponent(q)}` },
+      { id: 'chizhik',     name: 'Чижик',       mult: 0.85, url: q => `https://chizhik.club/search?q=${encodeURIComponent(q)}` }
+    ];
+
+    // tier: 'base' (есть везде), 'mid' (нет в Чижике), 'rare' (только Перекрёсток и Лента)
+    const INGREDIENTS = {
+      // Мясо / рыба
+      chicken_fillet: { name: 'Куриное филе', group: 'meat', unit: 'г', pricePerUnit: 0.44, tier: 'base', tags: ['мясо'] },
+      chicken_thigh:  { name: 'Куриные бёдра без кости', group: 'meat', unit: 'г', pricePerUnit: 0.42, tier: 'base', tags: ['мясо'] },
+      beef:           { name: 'Говядина (мякоть)', group: 'meat', unit: 'г', pricePerUnit: 0.88, tier: 'base', tags: ['мясо'] },
+      minced_beef:    { name: 'Фарш говяжий', group: 'meat', unit: 'г', pricePerUnit: 0.72, tier: 'base', tags: ['мясо'] },
+      pork:           { name: 'Свиная шея/корейка', group: 'meat', unit: 'г', pricePerUnit: 0.56, tier: 'base', tags: ['мясо', 'свинина'] },
+      bacon:          { name: 'Бекон сырокопчёный', group: 'meat', unit: 'г', pricePerUnit: 0.95, tier: 'base', tags: ['мясо', 'свинина'] },
+      salmon:         { name: 'Лосось (филе)', group: 'meat', unit: 'г', pricePerUnit: 1.75, tier: 'mid', tags: ['рыба', 'морепродукты'] },
+      shrimp:         { name: 'Креветки очищенные', group: 'meat', unit: 'г', pricePerUnit: 1.45, tier: 'mid', tags: ['морепродукты'] },
+      tuna_can:       { name: 'Тунец консервированный', group: 'meat', unit: 'г', pricePerUnit: 0.90, tier: 'base', tags: ['рыба'] },
+      turkey_fillet:  { name: 'Филе индейки', group: 'meat', unit: 'г', pricePerUnit: 0.58, tier: 'base', tags: ['мясо'] },
+      // Молочка / яйца
+      eggs:           { name: 'Яйца куриные', group: 'dairy', unit: 'шт', pricePerUnit: 14, tier: 'base', tags: [] },
+      cream20:        { name: 'Сливки 20%', group: 'dairy', unit: 'мл', pricePerUnit: 0.48, tier: 'base', tags: ['молочка', 'сливки'] },
+      milk:           { name: 'Молоко 3.2%', group: 'dairy', unit: 'мл', pricePerUnit: 0.11, tier: 'base', tags: ['молочка'] },
+      butter:         { name: 'Сливочное масло', group: 'dairy', unit: 'г', pricePerUnit: 1.15, tier: 'base', tags: ['молочка'] },
+      parmesan:       { name: 'Сыр Пармезан', group: 'dairy', unit: 'г', pricePerUnit: 1.65, tier: 'mid', tags: ['молочка', 'сыр'] },
+      mozzarella:     { name: 'Сыр Моцарелла', group: 'dairy', unit: 'г', pricePerUnit: 1.10, tier: 'base', tags: ['молочка', 'сыр'] },
+      hard_cheese:    { name: 'Сыр твёрдый (Гауда/Чеддер)', group: 'dairy', unit: 'г', pricePerUnit: 0.92, tier: 'base', tags: ['молочка', 'сыр'] },
+      cream_cheese:   { name: 'Творожный сыр', group: 'dairy', unit: 'г', pricePerUnit: 0.85, tier: 'base', tags: ['молочка', 'сыр'] },
+      cottage_cheese: { name: 'Творог 5%', group: 'dairy', unit: 'г', pricePerUnit: 0.42, tier: 'base', tags: ['молочка'] },
+      greek_yogurt:   { name: 'Греческий йогурт', group: 'dairy', unit: 'г', pricePerUnit: 0.55, tier: 'base', tags: ['молочка'] },
+      sour_cream:     { name: 'Сметана 15-20%', group: 'dairy', unit: 'г', pricePerUnit: 0.38, tier: 'base', tags: ['молочка'] },
+      feta:           { name: 'Сыр Фета', group: 'dairy', unit: 'г', pricePerUnit: 0.98, tier: 'mid', tags: ['молочка', 'сыр'] },
+      coconut_milk:   { name: 'Кокосовое молоко', group: 'dairy', unit: 'мл', pricePerUnit: 0.58, tier: 'rare', tags: [] },
+      // Овощи / зелень
+      onion:          { name: 'Лук репчатый', group: 'veg', unit: 'г', pricePerUnit: 0.06, tier: 'base', tags: ['лук'] },
+      garlic:         { name: 'Чеснок', group: 'veg', unit: 'зубч', pricePerUnit: 5, tier: 'base', tags: ['чеснок'] },
+      tomato:         { name: 'Помидоры спелые', group: 'veg', unit: 'г', pricePerUnit: 0.24, tier: 'base', tags: ['томаты'] },
+      cherry_tomato:  { name: 'Томаты черри', group: 'veg', unit: 'г', pricePerUnit: 0.48, tier: 'base', tags: ['томаты'] },
+      potato:         { name: 'Картофель', group: 'veg', unit: 'г', pricePerUnit: 0.06, tier: 'base', tags: [] },
+      carrot:         { name: 'Морковь', group: 'veg', unit: 'г', pricePerUnit: 0.07, tier: 'base', tags: [] },
+      mushrooms:      { name: 'Шампиньоны свежие', group: 'veg', unit: 'г', pricePerUnit: 0.34, tier: 'base', tags: ['грибы'] },
+      broccoli:       { name: 'Брокколи', group: 'veg', unit: 'г', pricePerUnit: 0.38, tier: 'base', tags: ['брокколи'] },
+      bell_pepper:    { name: 'Перец болгарский', group: 'veg', unit: 'г', pricePerUnit: 0.36, tier: 'base', tags: [] },
+      cucumber:       { name: 'Огурцы свежие', group: 'veg', unit: 'г', pricePerUnit: 0.22, tier: 'base', tags: [] },
+      avocado:        { name: 'Авокадо спелое', group: 'veg', unit: 'шт', pricePerUnit: 115, tier: 'mid', tags: [] },
+      spinach:        { name: 'Шпинат свежий', group: 'veg', unit: 'г', pricePerUnit: 0.85, tier: 'mid', tags: [] },
+      zucchini:       { name: 'Кабачок молодой', group: 'veg', unit: 'г', pricePerUnit: 0.18, tier: 'base', tags: [] },
+      pumpkin:        { name: 'Тыква очищенная', group: 'veg', unit: 'г', pricePerUnit: 0.16, tier: 'base', tags: [] },
+      beet:           { name: 'Свёкла', group: 'veg', unit: 'г', pricePerUnit: 0.07, tier: 'base', tags: [] },
+      cabbage:        { name: 'Капуста белокочанная', group: 'veg', unit: 'г', pricePerUnit: 0.06, tier: 'base', tags: [] },
+      cilantro:       { name: 'Кинза свежая', group: 'veg', unit: 'г', pricePerUnit: 1.2, tier: 'mid', tags: ['кинза'] },
+      parsley:        { name: 'Петрушка/укроп', group: 'veg', unit: 'г', pricePerUnit: 0.8, tier: 'base', tags: [] },
+      basil:          { name: 'Базилик свежий', group: 'veg', unit: 'г', pricePerUnit: 1.4, tier: 'mid', tags: [] },
+      lemon:          { name: 'Лимон', group: 'veg', unit: 'шт', pricePerUnit: 35, tier: 'base', tags: [] },
+      chili:          { name: 'Перец чили', group: 'veg', unit: 'г', pricePerUnit: 1.5, tier: 'mid', tags: ['острое'] },
+      green_onion:    { name: 'Лук зелёный', group: 'veg', unit: 'г', pricePerUnit: 0.9, tier: 'base', tags: ['лук'] },
+      // Бакалея / крупы
+      spaghetti:      { name: 'Спагетти (тв. сорта)', group: 'pantry', unit: 'г', pricePerUnit: 0.24, tier: 'base', tags: [] },
+      penne:          { name: 'Паста пенне/фузилли', group: 'pantry', unit: 'г', pricePerUnit: 0.24, tier: 'base', tags: [] },
+      arborio:        { name: 'Рис Арборио (для ризотто)', group: 'pantry', unit: 'г', pricePerUnit: 0.45, tier: 'rare', tags: [] },
+      rice:           { name: 'Рис басмати/жасмин', group: 'pantry', unit: 'г', pricePerUnit: 0.26, tier: 'base', tags: [] },
+      udon:           { name: 'Лапша удон', group: 'pantry', unit: 'г', pricePerUnit: 0.48, tier: 'mid', tags: [] },
+      oats:           { name: 'Овсяные хлопья', group: 'pantry', unit: 'г', pricePerUnit: 0.14, tier: 'base', tags: [] },
+      quinoa:         { name: 'Киноа', group: 'pantry', unit: 'г', pricePerUnit: 0.56, tier: 'mid', tags: [] },
+      buckwheat:      { name: 'Гречка ядрица', group: 'pantry', unit: 'г', pricePerUnit: 0.15, tier: 'base', tags: [] },
+      lentils:        { name: 'Чечевица красная', group: 'pantry', unit: 'г', pricePerUnit: 0.28, tier: 'base', tags: [] },
+      flour:          { name: 'Мука пшеничная', group: 'pantry', unit: 'г', pricePerUnit: 0.09, tier: 'base', tags: [] },
+      bread:          { name: 'Хлеб на закваске / тостовый', group: 'pantry', unit: 'ломт', pricePerUnit: 15, tier: 'base', tags: [] },
+      tortilla:       { name: 'Тортилья пшеничная', group: 'pantry', unit: 'шт', pricePerUnit: 28, tier: 'base', tags: [] },
+      canned_tomato:  { name: 'Томаты в собств. соку', group: 'pantry', unit: 'г', pricePerUnit: 0.34, tier: 'base', tags: ['томаты'] },
+      // Соусы / специи
+      olive_oil:      { name: 'Оливковое масло', group: 'sauce', unit: 'мл', pricePerUnit: 1.35, tier: 'base', tags: [] },
+      soy_sauce:      { name: 'Соевый соус', group: 'sauce', unit: 'мл', pricePerUnit: 0.42, tier: 'base', tags: [] },
+      teriyaki:       { name: 'Соус Терияки', group: 'sauce', unit: 'мл', pricePerUnit: 0.72, tier: 'mid', tags: [] },
+      pesto:          { name: 'Соус Песто', group: 'sauce', unit: 'г', pricePerUnit: 1.45, tier: 'mid', tags: ['молочка', 'сыр'] },
+      tom_yum_paste:  { name: 'Паста Том Ям', group: 'sauce', unit: 'г', pricePerUnit: 2.2, tier: 'rare', tags: ['острое'] },
+      tomato_paste:   { name: 'Томатная паста', group: 'sauce', unit: 'г', pricePerUnit: 0.45, tier: 'base', tags: ['томаты'] },
+      honey:          { name: 'Мёд цветочный', group: 'sauce', unit: 'г', pricePerUnit: 0.85, tier: 'base', tags: [] },
+      mustard:        { name: 'Горчица дижонская', group: 'sauce', unit: 'г', pricePerUnit: 0.65, tier: 'mid', tags: [] },
+      paprika:        { name: 'Паприка копчёная', group: 'sauce', unit: 'г', pricePerUnit: 1.2, tier: 'base', tags: [] },
+      white_wine:     { name: 'Белое сухое вино (для готовки)', group: 'sauce', unit: 'мл', pricePerUnit: 0.75, tier: 'rare', tags: [] }
+    };
+
+    const FRIDGE_GROUPS = [
+      { id: 'meat',   label: 'Мясо и рыба' },
+      { id: 'dairy',  label: 'Молочка и яйца' },
+      { id: 'veg',    label: 'Овощи и зелень' },
+      { id: 'pantry', label: 'Бакалея и крупы' },
+      { id: 'sauce',  label: 'Соусы и специи' }
+    ];
+
+    const CATEGORIES = [
+      { id: 'pasta',     name: 'Паста и ризотто',     examples: ['Карбонара', 'Паста с песто', 'Ризотто с грибами', 'Болоньезе'] },
+      { id: 'soup',      name: 'Наваристые супы',     examples: ['Том Ям', 'Борщ', 'Тыквенный крем-суп', 'Чечевичный суп'] },
+      { id: 'meat',      name: 'Мясо и птица',        examples: ['Бефстроганов', 'Курица в сливочном соусе', 'Стейк из индейки', 'Свинина с овощами'] },
+      { id: 'asia',      name: 'Азия и вок',          examples: ['Удон с курицей', 'Креветки терияки', 'Жареный рис', 'Курица кунг-пао'] },
+      { id: 'breakfast', name: 'Сытные завтраки',     examples: ['Шакшука', 'Авокадо-тост с яйцом', 'Сырники', 'Овсяноблин'] },
+      { id: 'quick',     name: 'Быстрые ужины',       examples: ['Кесадилья', 'Паста с тунцом', 'Гречка по-купечески', 'Салат с курицей'] },
+      { id: 'healthy',   name: 'Лёгкое / ПП',         examples: ['Боул с лососем', 'Индейка с брокколи', 'Тёплый салат с киноа', 'Кабачковые оладьи'] },
+      { id: 'oven',      name: 'Запечённое в духовке',examples: ['Лосось в духовке', 'Курица с картофелем', 'Запеканка с фаршем', 'Рататуй с моцареллой'] }
+    ];
+
+    const BAN_PRESETS = ['Лук', 'Кинза', 'Грибы', 'Острое', 'Морепродукты', 'Молочка/сливки', 'Чеснок', 'Брокколи', 'Свинина'];
+
+    const APPLIANCES = [
+      { id: 'induction',  name: 'Индукционная / электроплита', icon: 'stove',   provides: 'stove' },
+      { id: 'gas',        name: 'Газовая плита',               icon: 'stove',   provides: 'stove' },
+      { id: 'oven',       name: 'Духовка',                     icon: 'oven',    provides: 'oven' },
+      { id: 'immersion',  name: 'Погружной блендер',           icon: 'blender', provides: 'blender' },
+      { id: 'standing',   name: 'Стационарный блендер',        icon: 'blender', provides: 'blender' },
+      { id: 'microwave',  name: 'Микроволновка',               icon: 'micro',   provides: 'microwave' },
+      { id: 'airfryer',   name: 'Аэрогриль',                   icon: 'airfryer',provides: 'airfryer' },
+      { id: 'multicooker',name: 'Мультиварка',                 icon: 'airfryer',provides: 'multicooker' },
+      { id: 'toaster',    name: 'Тостер',                      icon: 'toaster', provides: 'toaster' }
+    ];
+
+    const TIME_LIMITS = [
+      { id: 15,  label: 'До 15 минут',   sub: 'Молниеносно, когда очень голодно' },
+      { id: 30,  label: 'До 30 минут',   sub: 'Идеальный будничный ужин' },
+      { id: 45,  label: 'До 45 минут',   sub: 'Основательно и без спешки' },
+      { id: 90,  label: 'До 1.5 часов',  sub: 'Наваристые супы и запекание' },
+      { id: 999, label: 'Не важно',      sub: 'Показать всё лучшее' }
+    ];
+
+    /* ==========================================================================
+       4. RICH DATABASE OF 38 COMPLETE RECIPES (NO PLACEHOLDERS)
+       Base quantities are for 2 servings (scaled automatically by state.servings / 2)
+       ========================================================================== */
+    const PHOTO = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=80`;
+
+    // Helper to build detailed recipe objects cleanly while preserving rich individual data
+    function makeRecipe(r) {
+      return {
+        isPot: false,
+        spicy: false,
+        ...r
+      };
+    }
+
+    const RECIPES = [
+      // --- 1. ПАСТА И РИЗОТТО (5) ---
+      makeRecipe({
+        id: 'carbonara', title: 'Классическая паста Карбонара', category: 'pasta', example: 'Карбонара',
+        time: 20, diff: 'Нормально', req: ['stove'], img: PHOTO('1612874742237-6526221588e3'),
+        kcal100: 215, p100: 11, f100: 10, c100: 20, portionGrams: 320,
+        harm: 7, harmNote: '7/10 — сливочно-беконный кайф с быстрыми углеводами. Идеально после долгого дня, но на ночь лучше не увлекаться.',
+        ingredients: [
+          { id: 'spaghetti', qty: 180 }, { id: 'bacon', qty: 120 }, { id: 'eggs', qty: 3 },
+          { id: 'parmesan', qty: 60 }, { id: 'garlic', qty: 1 }, { id: 'olive_oil', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–04:00', text: 'Ставим 2 л воды на максимум, параллельно режем бекон и трём пармезан.' },
+          { t: '04:00–13:00', text: 'Варим спагетти, одновременно вытапливаем бекон и взбиваем яично-сырный соус.' },
+          { t: '13:00–18:00', text: 'Соединяем пасту с соусом на выключенной плите — эмульсия без комочков.' }
+        ],
+        steps: [
+          { text: 'Вскипятите 2 литра воды на максимуме (9 из 9), добавьте 1 ст. л. соли. Опустите спагетти и варите на 1 минуту меньше, чем указано на пачке (обычно 8 мин). Не ломайте пасту — она сама опустится за 30 секунд.', min: 8 },
+          { text: 'Пока вода закипает, нарежьте бекон полосками шириной 0.5 см. Смешайте в миске 1 целое яйцо + 2 желтка, добавьте мелко натёртый пармезан и 1/2 ч. л. свежемолотого чёрного перца. Взбейте вилкой до однородной густой пасты.', min: 0 },
+          { text: 'Разогрейте сковороду на среднем огне (5 из 9) с 1 ч. л. оливкового масла и раздавленным зубчиком чеснока. Выложите бекон и жарьте 4 минуты до румяной хрустящей корочки. Удалите чеснок.', min: 4 },
+          { text: 'КРИТИЧЕСКИ ВАЖНО: снимите сковороду с огня и подождите 40 секунд, чтобы она слегка остыла (иначе яйца свернутся в омлет!). Зачерпните 100 мл воды от пасты. Переложите горячие спагетти к бекону, влейте соус и 50 мл воды от пасты. Интенсивно мешайте щипцами 1 минуту до глянцевого кремового соуса.', min: 1 }
+        ]
+      }),
+      makeRecipe({
+        id: 'pesto_pasta', title: 'Паста с соусом песто и черри', category: 'pasta', example: 'Паста с песто',
+        time: 15, diff: 'Изи', req: ['stove'], img: PHOTO('1473093295043-cdd812d0e601'),
+        kcal100: 198, p100: 8, f100: 9, c100: 21, portionGrams: 300,
+        harm: 4, harmNote: '4/10 — оливковое масло, базилик и твёрдые сорта пшеницы. Сбалансированный средиземноморский ужин.',
+        ingredients: [
+          { id: 'penne', qty: 180 }, { id: 'pesto', qty: 70 }, { id: 'cherry_tomato', qty: 150 },
+          { id: 'parmesan', qty: 30 }, { id: 'olive_oil', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–03:00', text: 'Ставим воду на пасту, режем томаты черри пополам.' },
+          { t: '03:00–12:00', text: 'Варим пенне до аль денте, слегка прогреваем черри на сковороде.' },
+          { t: '12:00–15:00', text: 'Объединяем с песто и водой от пасты, посыпаем пармезаном.' }
+        ],
+        steps: [
+          { text: 'Вскипятите 2 л подсоленной воды (9 из 9). Засыпьте пенне и варите ровно 9 минут до состояния аль денте (снаружи мягкие, внутри чуть упругие).', min: 9 },
+          { text: 'Разрежьте томаты черри строго пополам. На сковороде на среднем огне (5 из 9) прогрейте оливковое масло и обжарьте черри 2 минуты срезом вниз, пока кожица не начнёт слегка сморщиваться.', min: 2 },
+          { text: 'Выключите нагрев. Сохраните 60 мл воды от пасты. Переложите пасту к черри, добавьте песто и воду от пасты. Перемешайте — песто никогда нельзя кипятить, иначе базилик потемнеет и даст горечь.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'mushroom_risotto', title: 'Сливочное ризотто с шампиньонами', category: 'pasta', example: 'Ризотто с грибами',
+        time: 35, diff: 'Нормально', req: ['stove'], img: PHOTO('1476124369491-e7addf5db371'),
+        kcal100: 175, p100: 6, f100: 7, c100: 22, portionGrams: 340,
+        harm: 5, harmNote: '5/10 — много углеводов из риса и сливочное масло, но грибы и пармезан делают блюдо благородным и сытным.',
+        ingredients: [
+          { id: 'arborio', qty: 180 }, { id: 'mushrooms', qty: 220 }, { id: 'onion', qty: 70 },
+          { id: 'garlic', qty: 2 }, { id: 'butter', qty: 35 }, { id: 'parmesan', qty: 45 }, { id: 'white_wine', qty: 80 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Кипятим 800 мл воды/бульона, мелко рубим лук, режем грибы слайсами 3 мм.' },
+          { t: '06:00–13:00', text: 'Обжариваем грибы, затем пассеруем лук и прогреваем рис с вином.' },
+          { t: '13:00–32:00', text: 'Постепенно вливаем горячий бульон по половнику и доводим до кремовости.' }
+        ],
+        steps: [
+          { text: 'Нарежьте шампиньоны пластинками толщиной 3–4 мм, лук — мелким кубиком 3 мм. Вскипятите 800 мл воды с 1 ч. л. соли и держите горячей.', min: 0 },
+          { text: 'На сковороде на огне выше среднего (7 из 9) обжарьте грибы на 15 г сливочного масла 5 минут до золотистой корочки. Не солите их в начале, иначе они пустят воду и будут вариться. Снимите грибы на тарелку.', min: 5 },
+          { text: 'Убавьте огонь до среднего (5 из 9), добавьте 10 г масла, обжарьте лук и рубленый чеснок 3 минуты до прозрачности. Всыпьте сухой рис Арборио (не промывайте его — нужен крахмал!) и мешайте 2 минуты, пока края зёрен не станут прозрачными.', min: 5 },
+          { text: 'Влейте белое вино, помешивайте 2 минуты до полного испарения запаха алкоголя. Затем вливайте горячую воду по 150 мл, каждый раз дожидаясь впитывания (всего ~18 минут). Зерно должно остаться чуть плотным в центре.', min: 18 },
+          { text: 'Снимите с огня! Вмешайте оставшиеся 10 г холодного сливочного масла, тёртый пармезан и обжаренные грибы. Накройте крышкой на 2 минуты перед подачей.', min: 2 }
+        ]
+      }),
+      makeRecipe({
+        id: 'bolognese', title: 'Спагетти Болоньезе по-домашнему', category: 'pasta', example: 'Болоньезе',
+        time: 40, diff: 'Нормально', req: ['stove'], img: PHOTO('1551892374-ecf8754cf8b0'),
+        kcal100: 185, p100: 12, f100: 7, c100: 19, portionGrams: 350,
+        harm: 4, harmNote: '4/10 — отличный баланс говяжьего белка, томатов и сложных углеводов. Сытно и честно.',
+        ingredients: [
+          { id: 'spaghetti', qty: 180 }, { id: 'minced_beef', qty: 260 }, { id: 'canned_tomato', qty: 250 },
+          { id: 'onion', qty: 80 }, { id: 'carrot', qty: 70 }, { id: 'garlic', qty: 2 }, { id: 'olive_oil', qty: 15 }, { id: 'parmesan', qty: 30 }
+        ],
+        timeline: [
+          { t: '00:00–07:00', text: 'Мелко режем лук и морковь кубиком 4 мм, разогреваем сотейник.' },
+          { t: '07:00–17:00', text: 'Пассеруем овощи, затем интенсивно обжариваем фарш до румяности.' },
+          { t: '17:00–38:00', text: 'Тушим соус с томатами 20 минут, на 10-й минуте ставим варить спагетти.' }
+        ],
+        steps: [
+          { text: 'Нарежьте лук и морковь мелким кубиком 4×4 мм. В глубокой сковороде на среднем огне (5 из 9) обжарьте их на оливковом масле 6 минут до мягкости и сладковатого аромата.', min: 6 },
+          { text: 'Увеличьте огонь до 7 из 9. Выложите говяжий фарш, разбивая его лопаткой на мелкие крошки. Жарьте 6 минут, пока полностью не испарится влага и мясо не станет румяным.', min: 6 },
+          { text: 'Добавьте измельчённый чеснок, через 30 секунд влейте томаты в собственном соку (разомните их вилкой), добавьте 1 ч. л. соли и 1/2 ч. л. сахара (смягчит кислоту). Убавьте огонь до слабого (3 из 9) и тушите под полуприкрытой крышкой 20 минут.', min: 20 },
+          { text: 'За 10 минут до готовности соуса отварите спагетти в подсоленной воде (8 минут). Соедините пасту с соусом прямо в сковороде и посыпьте пармезаном.', min: 8 }
+        ]
+      }),
+      makeRecipe({
+        id: 'creamy_shrimp_pasta', title: 'Сливочная паста с креветками и шпинатом', category: 'pasta', example: 'Паста с песто',
+        time: 22, diff: 'Нормально', req: ['stove'], img: PHOTO('1563379926898-05f4575a45d8'),
+        kcal100: 190, p100: 13, f100: 8, c100: 16, portionGrams: 320,
+        harm: 5, harmNote: '5/10 — много чистого белка из креветок и витаминов из шпината, но сливки добавляют калорий.',
+        ingredients: [
+          { id: 'spaghetti', qty: 160 }, { id: 'shrimp', qty: 200 }, { id: 'cream20', qty: 160 },
+          { id: 'spinach', qty: 60 }, { id: 'garlic', qty: 2 }, { id: 'butter', qty: 20 }, { id: 'lemon', qty: 0.5 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Ставим воду на пасту, обсушиваем креветки бумажным полотенцем.' },
+          { t: '05:00–14:00', text: 'Варим спагетти, быстро обжариваем креветки по 1.5 мин с каждой стороны.' },
+          { t: '14:00–20:00', text: 'Готовим сливочный соус со шпинатом и объединяем с пастой.' }
+        ],
+        steps: [
+          { text: 'Отварите спагетти в подсоленной воде 8 минут до аль денте. Обязательно обсушите креветки бумажным полотенцем, иначе они не пожарятся, а станут резиновыми.', min: 8 },
+          { text: 'На среднем огне (6 из 9) растопите сливочное масло с тонко нарезанным чесноком (30 секунд). Выложите креветки в один слой и жарьте строго по 1.5 минуты с каждой стороны до розового цвета. Снимите их на тарелку.', min: 3 },
+          { text: 'Убавьте огонь до слабого (3 из 9). Влейте сливки 20% и прогрейте 2 минуты, не доводя до бурного кипения (иначе расслоятся). Добавьте листья шпината — они осядут за 1 минуту.', min: 3 },
+          { text: 'Верните креветки и спагетти в соус, сбрызните соком половины лимона, посолите и аккуратно перемешайте.', min: 0 }
+        ]
+      }),
+
+      // --- 2. НАВАРИСТЫЕ СУПЫ (5) ---
+      makeRecipe({
+        id: 'tom_yum', title: 'Острый Том Ям с креветками', category: 'soup', example: 'Том Ям', isPot: true, spicy: true,
+        time: 30, diff: 'Нормально', req: ['stove'], img: PHOTO('1548943487-a2e4e43b4853'),
+        kcal100: 88, p100: 7, f100: 5, c100: 4, portionGrams: 400,
+        harm: 3, harmNote: '3/10 — лёгкий, согревающий, разгоняет метаболизм. Только осторожнее, если чувствительный желудок к острому.',
+        ingredients: [
+          { id: 'shrimp', qty: 200 }, { id: 'mushrooms', qty: 150 }, { id: 'cherry_tomato', qty: 120 },
+          { id: 'coconut_milk', qty: 200 }, { id: 'tom_yum_paste', qty: 45 }, { id: 'cilantro', qty: 15 }, { id: 'lemon', qty: 0.5 }, { id: 'rice', qty: 100 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Ставим варить рис на гарнир, режем грибы четвертинками, черри пополам.' },
+          { t: '05:00–15:00', text: 'Кипятим 700 мл воды с пастой Том Ям и грибами.' },
+          { t: '15:00–25:00', text: 'Вливаем кокосовое молоко, закладываем креветки и томаты на 3 минуты.' }
+        ],
+        steps: [
+          { text: 'Промойте рис и поставьте вариться в 200 мл воды на слабом огне (3 из 9) под крышкой ровно на 15 минут. Не открывайте крышку во время варки.', min: 15 },
+          { text: 'В кастрюле вскипятите 700 мл воды (8 из 9). Размешайте пасту Том Ям до полного растворения. Добавьте шампиньоны, разрезанные на четвертинки, и варите на среднем огне (5 из 9) 6 минут.', min: 6 },
+          { text: 'Убавьте огонь до 4 из 9. Влейте кокосовое молоко, доведите до лёгкого побулькивания (не кипятите сильно!). Опустите очищенные креветки и половинки черри, варите ровно 3 минуты.', min: 3 },
+          { text: 'Выключите огонь, выжмите сок половины лимона и добавьте крупно порванную кинзу. Подавайте с пиалой рассыпчатого риса.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'borscht', title: 'Наваристый домашний борщ с говядиной', category: 'soup', example: 'Борщ', isPot: true,
+        time: 85, diff: 'Шеф', req: ['stove'], img: PHOTO('1550507992-eb63ffee0847'),
+        kcal100: 76, p100: 5, f100: 3, c100: 7, portionGrams: 420,
+        harm: 2, harmNote: '2/10 — эталон домашней кухни: клетчатка, белок, витамины. Со сметаной — просто песня.',
+        ingredients: [
+          { id: 'beef', qty: 300 }, { id: 'beet', qty: 200 }, { id: 'cabbage', qty: 200 },
+          { id: 'potato', qty: 200 }, { id: 'carrot', qty: 100 }, { id: 'onion', qty: 90 },
+          { id: 'tomato_paste', qty: 40 }, { id: 'garlic', qty: 2 }, { id: 'sour_cream', qty: 60 }
+        ],
+        timeline: [
+          { t: '00:00–45:00', text: 'Варим прозрачный говяжий бульон, снимая пену; натираем овощи.' },
+          { t: '45:00–65:00', text: 'Закладываем картофель и капусту, параллельно тушим свёклу с томатной пастой.' },
+          { t: '65:00–85:00', text: 'Соединяем зажарку с бульоном, настаиваем под крышкой.' }
+        ],
+        steps: [
+          { text: 'Нарежьте говядину кубиками 2.5 см, залейте 1.8 л холодной воды, доведите до кипения (9 из 9), снимите всю пену шумовкой. Убавьте огонь до 3 из 9, посолите (1 ч. л.) и варите 45 минут.', min: 45 },
+          { text: 'Натрите свёклу и морковь на крупной тёрке, лук нарежьте кубиком 5 мм. На сковороде (5 из 9) обжарьте лук и морковь 5 минут, добавьте свёклу, томатную пасту, 1 ч. л. уксуса или лимонного сока (сохранит рубиновый цвет!) и 100 мл бульона. Тушите 12 минут.', min: 12 },
+          { text: 'В кипящий бульон добавьте картофель кубиком 1.5 см и тонко нашинкованную капусту. Варите 12 минут на умеренном огне (5 из 9).', min: 12 },
+          { text: 'Переложите свекольную зажарку в кастрюлю, добавьте измельчённый чеснок, варите ещё 5 минут. Выключите огонь и дайте настояться 10 минут. Подавайте со сметаной.', min: 5 }
+        ]
+      }),
+      makeRecipe({
+        id: 'pumpkin_soup', title: 'Бархатный тыквенный крем-суп', category: 'soup', example: 'Тыквенный крем-суп', isPot: true,
+        time: 35, diff: 'Изи', req: ['stove', 'blender'], img: PHOTO('1476718406336-bb5a9690ee2a'),
+        kcal100: 78, p100: 2, f100: 4, c100: 9, portionGrams: 380,
+        harm: 2, harmNote: '2/10 — лёгкий, тёплый, богат бета-каротином. Идеальный уютный суп даже для позднего ужина.',
+        ingredients: [
+          { id: 'pumpkin', qty: 450 }, { id: 'potato', qty: 150 }, { id: 'onion', qty: 80 },
+          { id: 'garlic', qty: 2 }, { id: 'cream20', qty: 120 }, { id: 'butter', qty: 20 }, { id: 'bread', qty: 2 }
+        ],
+        timeline: [
+          { t: '00:00–07:00', text: 'Режем тыкву и картофель кубиками 2 см, рубим лук.' },
+          { t: '07:00–27:00', text: 'Обжариваем лук на масле, заливаем овощи водой и варим 18 минут.' },
+          { t: '27:00–35:00', text: 'Пробиваем блендером до шёлка, вливаем сливки и прогреваем.' }
+        ],
+        steps: [
+          { text: 'Нарежьте тыкву и картофель кубиками по 2 см (так сварятся одновременно). В кастрюле с толстым дном растопите сливочное масло (5 из 9), обжарьте лук и чеснок 4 минуты до мягкости.', min: 4 },
+          { text: 'Добавьте тыкву и картофель, влейте 600 мл горячей воды (чтобы едва покрывала овощи), посолите (3/4 ч. л.). Варите под крышкой на среднем огне (5 из 9) 18 минут до полной мягкости тыквы.', min: 18 },
+          { text: 'Снимите с огня. Пробейте погружным блендером 1.5 минуты до идеально гладкой бархатной текстуры. Влейте сливки 20%, перемешайте и прогрейте 2 минуты на слабом огне (2 из 9), не кипятя.', min: 2 }
+        ]
+      }),
+      makeRecipe({
+        id: 'lentil_soup', title: 'Пряный турецкий суп из красной чечевицы', category: 'soup', example: 'Чечевичный суп', isPot: true,
+        time: 30, diff: 'Изи', req: ['stove', 'blender'], img: PHOTO('1547592166-23ac45744acd'),
+        kcal100: 92, p100: 6, f100: 2, c100: 13, portionGrams: 380,
+        harm: 1, harmNote: '1/10 — чистый растительный белок, железо и ноль тяжести. Суперфуд за копейки.',
+        ingredients: [
+          { id: 'lentils', qty: 180 }, { id: 'carrot', qty: 90 }, { id: 'onion', qty: 80 },
+          { id: 'tomato_paste', qty: 25 }, { id: 'olive_oil', qty: 15 }, { id: 'paprika', qty: 4 }, { id: 'lemon', qty: 0.5 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Промываем чечевицу до прозрачной воды, режем лук и морковь.' },
+          { t: '06:00–25:00', text: 'Обжариваем овощи с паприкой, заливаем водой и варим чечевицу 18 минут.' },
+          { t: '25:00–30:00', text: 'Пюрируем блендером и сбрызгиваем свежим лимоном.' }
+        ],
+        steps: [
+          { text: 'Промойте красную чечевицу в сите 3–4 раза. В кастрюле на среднем огне (5 из 9) обжарьте кубики лука и моркови на оливковом масле 5 минут. Добавьте томатную пасту и копчёную паприку, мешайте 1 минуту.', min: 6 },
+          { text: 'Всыпьте чечевицу, влейте 900 мл горячей воды, посолите (1 ч. л.). Варите на умеренном огне (4 из 9) 18 минут — чечевица полностью разварится.', min: 18 },
+          { text: 'Пробейте блендером до кремовой консистенции. При подаче обязательно выжмите дольку лимона прямо в тарелку — вкус раскроется в разы.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'chicken_noodle_multi', title: 'Домашний куриный суп в мультиварке', category: 'soup', example: 'Чечевичный суп', isPot: true,
+        time: 45, diff: 'Изи', req: ['multicooker'], img: PHOTO('1604152135912-04a022e23696'),
+        kcal100: 68, p100: 7, f100: 2, c100: 6, portionGrams: 400,
+        harm: 1, harmNote: '1/10 — идеальный лёгкий суп для восстановления сил. Минимум жира, максимум уюта.',
+        ingredients: [
+          { id: 'chicken_thigh', qty: 280 }, { id: 'potato', qty: 200 }, { id: 'carrot', qty: 90 },
+          { id: 'onion', qty: 70 }, { id: 'spaghetti', qty: 60 }, { id: 'parsley', qty: 15 }
+        ],
+        timeline: [
+          { t: '00:00–08:00', text: 'Режем курицу и овощи кубиками 1.5 см, складываем в чашу.' },
+          { t: '08:00–38:00', text: 'Режим «Суп» 30 минут — можно заниматься своими делами.' },
+          { t: '38:00–45:00', text: 'Закидываем поломанную вермишель/спагетти и зелень на 7 минут.' }
+        ],
+        steps: [
+          { text: 'Нарежьте куриные бёдра кубиками 2 см, картофель — 1.5 см, морковь — кружочками 3 мм, лук — мелко. Сложите всё в чашу мультиварки.', min: 0 },
+          { text: 'Залейте 1.4 л горячей воды, добавьте 1 ч. л. соли. Закройте крышку и включите режим «Суп» на 30 минут.', min: 30 },
+          { text: 'Откройте крышку, поломайте спагетти на кусочки по 3 см, засыпьте в суп вместе с рубленой петрушкой. Варите ещё 7 минут до готовности пасты.', min: 7 }
+        ]
+      }),
+
+      // --- 3. МЯСО И ПТИЦА (5) ---
+      makeRecipe({
+        id: 'beef_stroganoff', title: 'Нежный Бефстроганов с грибами', category: 'meat', example: 'Бефстроганов',
+        time: 35, diff: 'Нормально', req: ['stove'], img: PHOTO('1534939561126-855b8675edd7'),
+        kcal100: 182, p100: 15, f100: 11, c100: 5, portionGrams: 300,
+        harm: 5, harmNote: '5/10 — много железа и белка, но сметанно-сливочный соус добавляет жирности. С гречкой — баланс.',
+        ingredients: [
+          { id: 'beef', qty: 320 }, { id: 'mushrooms', qty: 160 }, { id: 'onion', qty: 90 },
+          { id: 'sour_cream', qty: 140 }, { id: 'mustard', qty: 15 }, { id: 'butter', qty: 20 }, { id: 'flour', qty: 15 }
+        ],
+        timeline: [
+          { t: '00:00–08:00', text: 'Режем говядину тонкими брусочками поперёк волокон, лук полукольцами.' },
+          { t: '08:00–18:00', text: 'Быстро обжариваем мясо на сильном огне, затем лук и грибы.' },
+          { t: '18:00–33:00', text: 'Томим всё в сметанно-горчичном соусе 12 минут.' }
+        ],
+        steps: [
+          { text: 'Нарежьте говядину тонкими полосками 0.7×4 см строго ПОПЕРЁК волокон (так мясо будет таять во рту). Обсушите бумажным полотенцем.', min: 0 },
+          { text: 'Разогрейте сковороду на сильном огне (8 из 9) с 10 г масла. Выложите мясо в один слой и жарьте 3 минуты, не мешая первую минуту, чтобы оно подрумянилось, а не пустило сок. Снимите на тарелку.', min: 3 },
+          { text: 'На среднем огне (5 из 9) обжарьте полукольца лука и слайсы шампиньонов 6 минут. Присыпьте мукой (1 ст. л.) и мешайте 1 минуту.', min: 7 },
+          { text: 'Убавьте огонь до 3 из 9. Влейте 120 мл горячей воды, добавьте сметану и дижонскую горчицу, размешайте до гладкости. Верните мясо, посолите и томите под крышкой 12 минут.', min: 12 }
+        ]
+      }),
+      makeRecipe({
+        id: 'creamy_chicken', title: 'Курица в сливочно-чесночном соусе', category: 'meat', example: 'Курица в сливочном соусе',
+        time: 25, diff: 'Изи', req: ['stove'], img: PHOTO('1604908176997-125f25cc6f3d'),
+        kcal100: 176, p100: 18, f100: 10, c100: 3, portionGrams: 290,
+        harm: 4, harmNote: '4/10 — много нежного белка, сливки дают сытость. Отлично сочетается с рисом или пастой.',
+        ingredients: [
+          { id: 'chicken_fillet', qty: 360 }, { id: 'cream20', qty: 180 }, { id: 'garlic', qty: 3 },
+          { id: 'spinach', qty: 50 }, { id: 'butter', qty: 20 }, { id: 'parmesan', qty: 30 }, { id: 'paprika', qty: 4 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Режем филе медальонами толщиной 1.5 см, натираем солью и паприкой.' },
+          { t: '05:00–13:00', text: 'Обжариваем курицу до золотистой корочки по 3.5 мин с каждой стороны.' },
+          { t: '13:00–23:00', text: 'Готовим сливочный соус с чесноком, пармезаном и шпинатом.' }
+        ],
+        steps: [
+          { text: 'Нарежьте куриное филе поперёк на кусочки толщиной 1.5 см. Посолите (1/2 ч. л.) и посыпьте копчёной паприкой.', min: 0 },
+          { text: 'Разогрейте сковороду (6 из 9) со сливочным маслом. Обжарьте курицу по 3.5 минуты с каждой стороны до золотистой корочки. Переложите на тарелку.', min: 7 },
+          { text: 'Убавьте огонь до 3 из 9. В ту же сковороду киньте мелко рубленый чеснок на 30 секунд (не дайте ему потемнеть!). Влейте сливки 20%, добавьте тёртый пармезан и шпинат. Прогрейте 3 минуты.', min: 3 },
+          { text: 'Верните курицу вместе с соком в соус и потомите 4 минуты до загустения.', min: 4 }
+        ]
+      }),
+      makeRecipe({
+        id: 'turkey_steak', title: 'Сочный стейк из индейки в медово-горчичной глазури', category: 'meat', example: 'Стейк из индейки',
+        time: 20, diff: 'Изи', req: ['stove'], img: PHOTO('1598515214211-89d3c73ae83b'),
+        kcal100: 148, p100: 21, f100: 5, c100: 4, portionGrams: 260,
+        harm: 2, harmNote: '2/10 — диетический белок в тонкой ароматной глазури. Идеально для формы и вкуса.',
+        ingredients: [
+          { id: 'turkey_fillet', qty: 380 }, { id: 'honey', qty: 20 }, { id: 'mustard', qty: 20 },
+          { id: 'soy_sauce', qty: 20 }, { id: 'olive_oil', qty: 15 }, { id: 'garlic', qty: 1 }
+        ],
+        timeline: [
+          { t: '00:00–04:00', text: 'Режем индейку на стейки толщиной 1.5 см, смешиваем глазурь.' },
+          { t: '04:00–14:00', text: 'Жарим стейки по 4 минуты с каждой стороны, в конце глазируем.' },
+          { t: '14:00–18:00', text: 'Даём мясу «отдохнуть» 3 минуты под фольгой для сочности.' }
+        ],
+        steps: [
+          { text: 'Нарежьте филе индейки на пласты толщиной 1.5 см. В пиале смешайте мёд, дижонскую горчицу, соевый соус и тёртый чеснок.', min: 0 },
+          { text: 'Разогрейте сковороду с оливковым маслом на среднем огне (6 из 9). Выложите индейку и жарьте строго 4 минуты с одной стороны до румяности, затем переверните и жарьте ещё 3 минуты.', min: 7 },
+          { text: 'Убавьте огонь до слабого (3 из 9), влейте глазурь прямо на стейки и поливайте их ложкой 1.5 минуты, пока соус не станет глянцевым. Не жгите мёд на сильном огне!', min: 2 },
+          { text: 'Снимите на тёплую тарелку и дайте отдохнуть 3 минуты — сок распределится равномерно.', min: 3 }
+        ]
+      }),
+      makeRecipe({
+        id: 'pork_veggies', title: 'Свинина на сковороде с болгарским перцем', category: 'meat', example: 'Свинина с овощами',
+        time: 30, diff: 'Изи', req: ['stove'], img: PHOTO('1544025162-d76694265947'),
+        kcal100: 195, p100: 14, f100: 13, c100: 5, portionGrams: 300,
+        harm: 6, harmNote: '6/10 — сочная свинина довольно калорийна, но свежий перец и томаты отлично её балансируют.',
+        ingredients: [
+          { id: 'pork', qty: 320 }, { id: 'bell_pepper', qty: 180 }, { id: 'onion', qty: 90 },
+          { id: 'tomato', qty: 140 }, { id: 'garlic', qty: 2 }, { id: 'soy_sauce', qty: 25 }, { id: 'paprika', qty: 5 }
+        ],
+        timeline: [
+          { t: '00:00–07:00', text: 'Режем свинину кусочками 2 см, перец крупной соломкой.' },
+          { t: '07:00–19:00', text: 'Обжариваем свинину до румяности 10 минут.' },
+          { t: '19:00–28:00', text: 'Добавляем овощи и соевый соус, доводим до готовности.' }
+        ],
+        steps: [
+          { text: 'Нарежьте свинину кусочками 2×2 см, перец — полосками 1 см, лук — полукольцами.', min: 0 },
+          { text: 'На хорошо разогретой сковороде (7 из 9) без лишнего масла обжарьте свинину 10 минут, периодически помешивая, до аппетитной румяной корочки.', min: 10 },
+          { text: 'Добавьте лук, болгарский перец и паприку, жарьте на огне 6 из 9 ещё 5 минут, чтобы перец остался слегка хрустящим.', min: 5 },
+          { text: 'Добавьте кубики помидора, чеснок и соевый соус. Протушите 4 минуты до объединения вкусов.', min: 4 }
+        ]
+      }),
+      makeRecipe({
+        id: 'airfryer_chicken', title: 'Хрустящие куриные бёдра в аэрогриле', category: 'meat', example: 'Курица в сливочном соусе',
+        time: 25, diff: 'Изи', req: ['airfryer'], img: PHOTO('1562967914-608f82629710'),
+        kcal100: 188, p100: 19, f100: 12, c100: 1, portionGrams: 260,
+        harm: 3, harmNote: '3/10 — эффект хрустящей корочки почти без масла. Минимум лишнего жира.',
+        ingredients: [
+          { id: 'chicken_thigh', qty: 400 }, { id: 'olive_oil', qty: 10 }, { id: 'paprika', qty: 6 },
+          { id: 'garlic', qty: 2 }, { id: 'lemon', qty: 0.5 }, { id: 'greek_yogurt', qty: 80 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Обсушиваем бёдра, натираем маслом, паприкой и чесноком.' },
+          { t: '05:00–23:00', text: 'Запекаем в аэрогриле при 195°C 18 минут (переворот в середине).' }
+        ],
+        steps: [
+          { text: 'Обсушите куриные бёдра бумажным полотенцем. Смешайте оливковое масло, паприку, измельчённый чеснок и 1/2 ч. л. соли, натрите курицу.', min: 0 },
+          { text: 'Выложите в корзину аэрогриля в один слой (не внахлёст!). Готовьте при 195°C ровно 10 минут.', min: 10 },
+          { text: 'Переверните бёдра и готовьте ещё 8 минут до хрустящей золотой корочки. Подавайте с греческим йогуртом и лимоном.', min: 8 }
+        ]
+      }),
+
+      // --- 4. АЗИЯ И ВОК (5) ---
+      makeRecipe({
+        id: 'chicken_udon', title: 'Вок с лапшой удон и курицей терияки', category: 'asia', example: 'Удон с курицей',
+        time: 22, diff: 'Изи', req: ['stove'], img: PHOTO('1552611052-33e04de081de'),
+        kcal100: 164, p100: 11, f100: 4, c100: 21, portionGrams: 340,
+        harm: 4, harmNote: '4/10 — сбалансированный азиатский ужин, только в терияки есть немного сахара.',
+        ingredients: [
+          { id: 'udon', qty: 180 }, { id: 'chicken_fillet', qty: 260 }, { id: 'bell_pepper', qty: 120 },
+          { id: 'carrot', qty: 80 }, { id: 'teriyaki', qty: 60 }, { id: 'soy_sauce', qty: 20 }, { id: 'green_onion', qty: 20 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Ставим воду на удон, режем курицу и овощи тонкой соломкой 5 мм.' },
+          { t: '06:00–14:00', text: 'Варим удон 6 минут, параллельно быстро обжариваем курицу и овощи.' },
+          { t: '14:00–20:00', text: 'Соединяем лапшу с соусом терияки на сильном огне 2 минуты.' }
+        ],
+        steps: [
+          { text: 'Нарежьте курицу, морковь и болгарский перец одинаковой тонкой соломкой (0.5×4 см) — это секрет равномерной прожарки вока.', min: 0 },
+          { text: 'Отварите лапшу удон в кипящей воде 6 минут, откиньте на дуршлаг и промойте холодной водой, чтобы не слиплась.', min: 6 },
+          { text: 'На сильном огне (8 из 9) с 1 ст. л. масла быстро обжарьте курицу 4 минуты, постоянно помешивая. Добавьте морковь и перец, жарьте ещё 3 минуты — овощи должны остаться хрустящими.', min: 7 },
+          { text: 'Выложите удон в сковороду, влейте соус терияки и соевый соус. Интенсивно перемешивайте 2 минуты до глянца. Посыпьте зелёным луком.', min: 2 }
+        ]
+      }),
+      makeRecipe({
+        id: 'teriyaki_shrimp', title: 'Креветки терияки с рисом басмати', category: 'asia', example: 'Креветки терияки',
+        time: 20, diff: 'Изи', req: ['stove'], img: PHOTO('1559314809-0d155014e29e'),
+        kcal100: 152, p100: 12, f100: 3, c100: 20, portionGrams: 310,
+        harm: 2, harmNote: '2/10 — лёгкий белок, минимум жира и чистая энергия из риса.',
+        ingredients: [
+          { id: 'shrimp', qty: 220 }, { id: 'rice', qty: 140 }, { id: 'teriyaki', qty: 50 },
+          { id: 'broccoli', qty: 140 }, { id: 'garlic', qty: 1 }, { id: 'green_onion', qty: 15 }
+        ],
+        timeline: [
+          { t: '00:00–15:00', text: 'Варим рис 15 минут под крышкой, бланшируем брокколи 3 минуты.' },
+          { t: '15:00–20:00', text: 'Обжариваем креветки с чесноком и терияки за 4 минуты.' }
+        ],
+        steps: [
+          { text: 'Промойте рис, залейте 280 мл воды, доведите до кипения и варите на слабом огне (2 из 9) под крышкой ровно 15 минут.', min: 15 },
+          { text: 'Опустите соцветия брокколи в кипящую подсоленную воду на 3 минуты, затем слейте — она останется ярко-зелёной и упругой.', min: 3 },
+          { text: 'На сковороде (7 из 9) с 1 ч. л. масла обжарьте обсушенные креветки и чеснок 2 минуты. Влейте терияки, добавьте брокколи и прогрейте ещё 1.5 минуты. Подавайте на подушке из риса.', min: 3 }
+        ]
+      }),
+      makeRecipe({
+        id: 'fried_rice', title: 'Азиатский жареный рис с яйцом и овощами', category: 'asia', example: 'Жареный рис',
+        time: 25, diff: 'Изи', req: ['stove'], img: PHOTO('1603133872878-684f208fb84b'),
+        kcal100: 158, p100: 6, f100: 5, c100: 22, portionGrams: 320,
+        harm: 3, harmNote: '3/10 — отличный способ превратить базовый рис в ресторанное блюдо без лишнего жира.',
+        ingredients: [
+          { id: 'rice', qty: 160 }, { id: 'eggs', qty: 2 }, { id: 'carrot', qty: 80 },
+          { id: 'bell_pepper', qty: 90 }, { id: 'soy_sauce', qty: 35 }, { id: 'garlic', qty: 2 }, { id: 'green_onion', qty: 20 }
+        ],
+        timeline: [
+          { t: '00:00–15:00', text: 'Варим рис до рассыпчатости (или берём вчерашний — ещё лучше!).' },
+          { t: '15:00–25:00', text: 'Быстро жарим овощи, делаем скрэмбл, соединяем с рисом и соевым соусом.' }
+        ],
+        steps: [
+          { text: 'Отварите рис (160 г на 280 мл воды, 14 минут на слабом огне) и разложите на широкой тарелке остывать на 3 минуты, чтобы ушла лишняя влага.', min: 14 },
+          { text: 'Нарежьте морковь и перец мелким кубиком 5 мм. На сильном огне (8 из 9) обжарьте их с чесноком 3 минуты.', min: 3 },
+          { text: 'Сдвиньте овощи к краю сковороды, вбейте 2 яйца и быстро перемешайте лопаткой 40 секунд до мягких хлопьев.', min: 1 },
+          { text: 'Высыпьте рис, полейте соевым соусом и жарьте 3 минуты на сильном огне, постоянно подбрасывая или перемешивая. Посыпьте зелёным луком.', min: 3 }
+        ]
+      }),
+      makeRecipe({
+        id: 'kung_pao', title: 'Острая курица Кунг-Пао с перцем', category: 'asia', example: 'Курица кунг-пао', spicy: true,
+        time: 25, diff: 'Нормально', req: ['stove'], img: PHOTO('1525755662778-989d0524087e'),
+        kcal100: 165, p100: 16, f100: 6, c100: 12, portionGrams: 310,
+        harm: 4, harmNote: '4/10 — много белка и бодрящий чили. Отличный заряд энергии.',
+        ingredients: [
+          { id: 'chicken_fillet', qty: 300 }, { id: 'bell_pepper', qty: 140 }, { id: 'chili', qty: 8 },
+          { id: 'soy_sauce', qty: 35 }, { id: 'honey', qty: 15 }, { id: 'garlic', qty: 2 }, { id: 'rice', qty: 120 }
+        ],
+        timeline: [
+          { t: '00:00–15:00', text: 'Ставим рис, режем курицу кубиком 2 см, смешиваем соус.' },
+          { t: '15:00–25:00', text: 'Обжариваем курицу, перец и чили на сильном огне, глазируем соусом.' }
+        ],
+        steps: [
+          { text: 'Поставьте вариться рис (15 минут). Курицу нарежьте кубиками 2 см, болгарский перец — квадратиками 2 см, чили — тонкими колечками (семена удалите, если не хотите пожара).', min: 15 },
+          { text: 'На сильном огне (8 из 9) обжарьте курицу 5 минут до румяной корочки.', min: 5 },
+          { text: 'Добавьте перец, чеснок и чили, жарьте 2 минуты. Влейте смесь соевого соуса, мёда и 30 мл воды. Готовьте 2 минуты до загустения соуса.', min: 4 }
+        ]
+      }),
+      makeRecipe({
+        id: 'asian_salmon_air', title: 'Лосось в соусе терияки в аэрогриле', category: 'asia', example: 'Креветки терияки',
+        time: 18, diff: 'Изи', req: ['airfryer'], img: PHOTO('1467003909585-2f8a72700288'),
+        kcal100: 196, p100: 19, f100: 11, c100: 5, portionGrams: 240,
+        harm: 1, harmNote: '1/10 — Омега-3, идеальный белок и ноль лишнего масла. Чистое здоровье.',
+        ingredients: [
+          { id: 'salmon', qty: 300 }, { id: 'teriyaki', qty: 40 }, { id: 'cucumber', qty: 120 },
+          { id: 'avocado', qty: 1 }, { id: 'green_onion', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–04:00', text: 'Смазываем филе лосося соусом терияки.' },
+          { t: '04:00–16:00', text: 'Запекаем в аэрогриле 11 минут при 185°C, пока режем огурец и авокадо.' }
+        ],
+        steps: [
+          { text: 'Промокните филе лосося салфеткой и обильно смажьте соусом терияки со всех сторон.', min: 0 },
+          { text: 'Выложите на пергамент в чашу аэрогриля кожей вниз. Готовьте при 185°C ровно 11 минут — внутри рыба останется нежной и сочной, не пересушивайте!', min: 11 },
+          { text: 'Подавайте с нарезанным авокадо, свежим огурцом и зелёным луком.', min: 0 }
+        ]
+      }),
+
+      // --- 5. СЫТНЫЕ ЗАВТРАКИ (5) ---
+      makeRecipe({
+        id: 'shakshuka', title: 'Шакшука с томатами, перцем и фетой', category: 'breakfast', example: 'Шакшука',
+        time: 20, diff: 'Изи', req: ['stove'], img: PHOTO('1590412200988-a436970781fa'),
+        kcal100: 118, p100: 7, f100: 7, c100: 6, portionGrams: 320,
+        harm: 2, harmNote: '2/10 — идеальный белково-овощной завтрак, который держит сытость до самого обеда.',
+        ingredients: [
+          { id: 'eggs', qty: 4 }, { id: 'canned_tomato', qty: 260 }, { id: 'bell_pepper', qty: 120 },
+          { id: 'onion', qty: 70 }, { id: 'garlic', qty: 1 }, { id: 'feta', qty: 50 }, { id: 'bread', qty: 2 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Режем лук и перец кубиком 8 мм, обжариваем на сковороде.' },
+          { t: '06:00–13:00', text: 'Упариваем томатную основу до густоты.' },
+          { t: '13:00–19:00', text: 'Вбиваем яйца в лунки и томим под крышкой до жидкого желтка.' }
+        ],
+        steps: [
+          { text: 'На среднем огне (5 из 9) обжарьте кубики лука и болгарского перца с 1 ч. л. масла 5 минут до мягкости. Добавьте рубленый чеснок.', min: 5 },
+          { text: 'Влейте томаты в собственном соку, посолите (1/2 ч. л.), добавьте щепотку сахара и паприки. Упаривайте 6 минут, чтобы соус стал густым.', min: 6 },
+          { text: 'Убавьте огонь до 3 из 9. Ложкой сделайте 4 углубления и аккуратно вбейте туда яйца. Покрошите сверху фету, накройте крышкой и готовьте ровно 5 минут: белок схватится, а желток останется кремовым.', min: 5 }
+        ]
+      }),
+      makeRecipe({
+        id: 'avo_toast', title: 'Хрустящий авокадо-тост с яйцом и творожным сыром', category: 'breakfast', example: 'Авокадо-тост с яйцом',
+        time: 12, diff: 'Изи', req: ['toaster', 'stove'], img: PHOTO('1525351484163-7529414344d8'),
+        kcal100: 210, p100: 9, f100: 13, c100: 15, portionGrams: 240,
+        harm: 2, harmNote: '2/10 — полезные жиры из авокадо, качественный белок и эстетика лучшей кофейни.',
+        ingredients: [
+          { id: 'bread', qty: 4 }, { id: 'avocado', qty: 1 }, { id: 'eggs', qty: 2 },
+          { id: 'cream_cheese', qty: 60 }, { id: 'cherry_tomato', qty: 80 }, { id: 'lemon', qty: 0.25 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Варим яйца всмятку (6 мин), одновременно разминаем авокадо с лимоном.' },
+          { t: '06:00–10:00', text: 'Подрумяниваем хлеб в тостере и собираем тосты.' }
+        ],
+        steps: [
+          { text: 'Опустите яйца в кипящую воду на среднем огне (5 из 9) ровно на 6 минут — получится идеальный тягучий желток. Затем сразу переложите в холодную воду.', min: 6 },
+          { text: 'Поджарьте хлеб в тостере до золотистой хрустящей корочки (режим 3–4).', min: 2 },
+          { text: 'Разомните спелое авокадо вилкой с щепоткой соли и соком лимона. Намажьте тосты творожным сыром, выложите авокадо, половинки яиц и черри.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'syrniki', title: 'Пышные сырники с румяной корочкой', category: 'breakfast', example: 'Сырники',
+        time: 20, diff: 'Нормально', req: ['stove'], img: PHOTO('1528207776546-365bb710ee93'),
+        kcal100: 205, p100: 14, f100: 7, c100: 21, portionGrams: 250,
+        harm: 3, harmNote: '3/10 — много кальция и творожного белка. Главное — не утопить в сгущёнке.',
+        ingredients: [
+          { id: 'cottage_cheese', qty: 360 }, { id: 'eggs', qty: 1 }, { id: 'flour', qty: 50 },
+          { id: 'sour_cream', qty: 60 }, { id: 'honey', qty: 20 }, { id: 'butter', qty: 15 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Смешиваем творог с яйцом и мукой, формуем шайбочки толщиной 2 см.' },
+          { t: '06:00–18:00', text: 'Жарим на тихом огне по 4 минуты с каждой стороны под крышкой.' }
+        ],
+        steps: [
+          { text: 'Если творог влажный, отожмите его через салфетку. Смешайте творог, 1 желток (без белка сырники не растекутся!), 1 ст. л. сахара/мёда, щепотку соли и 35 г муки.', min: 0 },
+          { text: 'Скатайте шарики по 60 г, обваляйте в оставшейся муке и приплюсните ножом в аккуратные шайбочки высотой 2 см.', min: 0 },
+          { text: 'Разогрейте сковороду на огне ниже среднего (4 из 9) с маслом. Жарьте по 4 минуты с каждой стороны; после переворота накройте крышкой, чтобы пропеклись внутри. Не ставьте сильный огонь, иначе сгорят снаружи!', min: 8 }
+        ]
+      }),
+      makeRecipe({
+        id: 'oat_pancake', title: 'Сытный овсяноблин с сыром и томатами', category: 'breakfast', example: 'Овсяноблин',
+        time: 12, diff: 'Изи', req: ['stove'], img: PHOTO('1506084868230-bb9d95c24759'),
+        kcal100: 174, p100: 10, f100: 8, c100: 16, portionGrams: 260,
+        harm: 2, harmNote: '2/10 — медленные углеводы, белок и кальций. Идеальный фитнес-завтрак за 10 минут.',
+        ingredients: [
+          { id: 'oats', qty: 80 }, { id: 'eggs', qty: 3 }, { id: 'milk', qty: 80 },
+          { id: 'hard_cheese', qty: 60 }, { id: 'tomato', qty: 100 }, { id: 'parsley', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–03:00', text: 'Взбиваем овсянку, яйца и молоко вилкой, режем томат и трём сыр.' },
+          { t: '03:00–11:00', text: 'Жарим блин под крышкой, кладём начинку и складываем пополам.' }
+        ],
+        steps: [
+          { text: 'Смешайте овсяные хлопья, яйца, молоко и щепотку соли. Дайте постоять 2 минуты, чтобы хлопья чуть размякли.', min: 2 },
+          { text: 'Вылейте массу на разогретую антипригарную сковороду (4 из 9), накройте крышкой и жарьте 4 минуты, пока верх не станет матовым.', min: 4 },
+          { text: 'Переверните блин, на одну половину выложите тёртый сыр, кружочки помидора и зелень. Сложите пополам и держите ещё 2 минуты до расплавления сыра.', min: 2 }
+        ]
+      }),
+      makeRecipe({
+        id: 'mug_omelette', title: 'Воздушный омлет с сыром в микроволновке', category: 'breakfast', example: 'Шакшука',
+        time: 7, diff: 'Изи', req: ['microwave'], img: PHOTO('1510693206972-df098062cb71'),
+        kcal100: 155, p100: 11, f100: 11, c100: 2, portionGrams: 200,
+        harm: 2, harmNote: '2/10 — готовится без капли масла за 3 минуты. Спасение для самого сонного утра.',
+        ingredients: [
+          { id: 'eggs', qty: 4 }, { id: 'milk', qty: 60 }, { id: 'hard_cheese', qty: 40 },
+          { id: 'cherry_tomato', qty: 60 }, { id: 'green_onion', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–03:00', text: 'Взбиваем яйца с молоком в глубоких кружках, добавляем сыр и черри.' },
+          { t: '03:00–07:00', text: 'Готовим в микроволновке импульсами по 1 минуте.' }
+        ],
+        steps: [
+          { text: 'Взбейте в 2 глубоких кружках по 2 яйца, 30 мл молока и щепотку соли. Добавьте половинки черри и тёртый сыр.', min: 0 },
+          { text: 'Поставьте в микроволновку (800 Вт) на 1 минуту, достаньте и аккуратно перемешайте вилкой. Верните ещё на 1.5–2 минуты, пока омлет не поднимется и не схватится.', min: 3 }
+        ]
+      }),
+
+      // --- 6. БЫСТРЫЕ УЖИНЫ (5) ---
+      makeRecipe({
+        id: 'quesadilla', title: 'Хрустящая кесадилья с курицей и сыром', category: 'quick', example: 'Кесадилья',
+        time: 15, diff: 'Изи', req: ['stove'], img: PHOTO('1565299585323-38d6b0865b47'),
+        kcal100: 235, p100: 14, f100: 10, c100: 22, portionGrams: 270,
+        harm: 5, harmNote: '5/10 — тягучий сыр и пшеничная лепёшка: вкусно и сытно, но довольно калорийно.',
+        ingredients: [
+          { id: 'tortilla', qty: 2 }, { id: 'chicken_fillet', qty: 220 }, { id: 'hard_cheese', qty: 100 },
+          { id: 'bell_pepper', qty: 90 }, { id: 'tomato', qty: 80 }, { id: 'paprika', qty: 4 }
+        ],
+        timeline: [
+          { t: '00:00–08:00', text: 'Мелко режем курицу и перец, быстро обжариваем на сковороде.' },
+          { t: '08:00–14:00', text: 'Собираем тортильи с сыром и подрумяниваем с двух сторон.' }
+        ],
+        steps: [
+          { text: 'Нарежьте курицу и перец мелким кубиком 1 см. Обжарьте на сильном огне (7 из 9) 6 минут с паприкой и солью. Снимите со сковороды.', min: 6 },
+          { text: 'Протрите сковороду салфеткой, убавьте огонь до 4 из 9. Положите тортилью, на половину насыпьте сыр, затем курицу с овощами, кубики помидора и снова сыр (он «склеит» лепёшку).', min: 0 },
+          { text: 'Сложите тортилью пополам и жарьте по 2 минуты с каждой стороны до хрустящих подпалин и расплавленного сыра. Разрежьте на треугольники.', min: 4 }
+        ]
+      }),
+      makeRecipe({
+        id: 'tuna_pasta', title: 'Быстрая паста с тунцом и томатами за 15 минут', category: 'quick', example: 'Паста с тунцом',
+        time: 15, diff: 'Изи', req: ['stove'], img: PHOTO('1621996346565-e3dbc646d9a9'),
+        kcal100: 172, p100: 12, f100: 4, c100: 22, portionGrams: 310,
+        harm: 2, harmNote: '2/10 — минимум жира, много белка и готовится быстрее, чем едет курьер.',
+        ingredients: [
+          { id: 'penne', qty: 180 }, { id: 'tuna_can', qty: 185 }, { id: 'canned_tomato', qty: 200 },
+          { id: 'garlic', qty: 2 }, { id: 'olive_oil', qty: 10 }, { id: 'parsley', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–09:00', text: 'Варим пасту, параллельно прогреваем томаты с чесноком и тунцом.' },
+          { t: '09:00–13:00', text: 'Объединяем всё в одной сковороде с рубленой петрушкой.' }
+        ],
+        steps: [
+          { text: 'Поставьте вариться пенне в подсоленной воде на 9 минут.', min: 9 },
+          { text: 'На сковороде (5 из 9) прогрейте оливковое масло с чесноком 30 секунд. Влейте томаты в собственном соку и тушите 4 минуты.', min: 4 },
+          { text: 'Слейте жидкость с тунца, разомните его вилкой и добавьте в соус на 1 минуту (тунец уже готов, не переварите!). Переложите пасту в соус, перемешайте и посыпьте петрушкой.', min: 1 }
+        ]
+      }),
+      makeRecipe({
+        id: 'buckwheat_merchant', title: 'Гречка по-купечески с фаршем и морковью', category: 'quick', example: 'Гречка по-купечески', isPot: true,
+        time: 30, diff: 'Изи', req: ['stove'], img: PHOTO('1512058564366-18510be2db19'),
+        kcal100: 162, p100: 10, f100: 6, c100: 17, portionGrams: 330,
+        harm: 2, harmNote: '2/10 — железо, медленные углеводы и белок в одной сковороде. Сытно и без тяжести.',
+        ingredients: [
+          { id: 'buckwheat', qty: 160 }, { id: 'minced_beef', qty: 260 }, { id: 'onion', qty: 80 },
+          { id: 'carrot', qty: 90 }, { id: 'tomato_paste', qty: 25 }, { id: 'garlic', qty: 1 }
+        ],
+        timeline: [
+          { t: '00:00–10:00', text: 'Обжариваем лук, морковь и говяжий фарш с томатной пастой.' },
+          { t: '10:00–28:00', text: 'Засыпаем гречку, заливаем водой и томим под крышкой 16 минут.' }
+        ],
+        steps: [
+          { text: 'В глубокой сковороде на среднем огне (6 из 9) обжарьте кубики лука и тёртую морковь 4 минуты. Добавьте фарш, разбейте комочки и жарьте 5 минут до румяности.', min: 9 },
+          { text: 'Добавьте томатную пасту и промытую гречку, перемешайте 1 минуту.', min: 1 },
+          { text: 'Влейте 360 мл кипятка, добавьте 3/4 ч. л. соли. Убавьте огонь до 3 из 9, плотно накройте крышкой и томите 16 минут, не открывая крышку.', min: 16 }
+        ]
+      }),
+      makeRecipe({
+        id: 'chicken_caesar_light', title: 'Тёплый салат с курицей, черри и хрустящими тостами', category: 'quick', example: 'Салат с курицей',
+        time: 18, diff: 'Изи', req: ['stove', 'toaster'], img: PHOTO('1546793665-c74683f339c1'),
+        kcal100: 138, p100: 14, f100: 6, c100: 7, portionGrams: 300,
+        harm: 2, harmNote: '2/10 — заправка на греческом йогурте вместо майонеза экономит 250 ккал без потери вкуса.',
+        ingredients: [
+          { id: 'chicken_fillet', qty: 260 }, { id: 'cherry_tomato', qty: 140 }, { id: 'cucumber', qty: 120 },
+          { id: 'spinach', qty: 60 }, { id: 'bread', qty: 2 }, { id: 'greek_yogurt', qty: 80 }, { id: 'mustard', qty: 10 }, { id: 'parmesan', qty: 25 }
+        ],
+        timeline: [
+          { t: '00:00–08:00', text: 'Жарим курицу кусочками, подсушиваем хлеб в тостере.' },
+          { t: '08:00–15:00', text: 'Режем овощи, смешиваем йогуртовую заправку и собираем салат.' }
+        ],
+        steps: [
+          { text: 'Нарежьте курицу полосками 1.5 см, посолите и обжарьте на сковороде (6 из 9) 7 минут до золотистости.', min: 7 },
+          { text: 'Подрумяньте хлеб в тостере и нарежьте кубиками 1.5 см (сухарики).', min: 2 },
+          { text: 'Смешайте греческий йогурт, горчицу и щепотку соли. В миске соедините шпинат, половинки черри, огурцы, тёплую курицу, сухарики, заправку и лепестки пармезана.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'smoothie_bowl', title: 'Питательный белковый смузи-боул в блендере', category: 'quick', example: 'Салат с курицей',
+        time: 8, diff: 'Изи', req: ['blender'], img: PHOTO('1511690743698-d9d85f2fbf38'),
+        kcal100: 122, p100: 9, f100: 4, c100: 13, portionGrams: 300,
+        harm: 1, harmNote: '1/10 — ноль термической обработки, максимум пользы за 5 минут.',
+        ingredients: [
+          { id: 'cottage_cheese', qty: 200 }, { id: 'greek_yogurt', qty: 150 }, { id: 'oats', qty: 50 },
+          { id: 'honey', qty: 20 }, { id: 'avocado', qty: 0.5 }, { id: 'spinach', qty: 30 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Складываем ингредиенты в блендер и пробиваем до крема.' }
+        ],
+        steps: [
+          { text: 'Сложите творог, греческий йогурт, половину спелого авокадо, шпинат и мёд в чашу блендера. Пробейте на высокой скорости 1.5 минуты до густого шёлкового крема.', min: 2 },
+          { text: 'Разлейте по пиалам, сверху посыпьте овсяными хлопьями и подавайте сразу.', min: 0 }
+        ]
+      }),
+
+      // --- 7. ЛЁГКОЕ / ПП (5) ---
+      makeRecipe({
+        id: 'salmon_bowl', title: 'Поке-боул с лососем, авокадо и рисом', category: 'healthy', example: 'Боул с лососем',
+        time: 22, diff: 'Изи', req: ['stove'], img: PHOTO('1546069901-ba9599a7e63c'),
+        kcal100: 156, p100: 11, f100: 7, c100: 13, portionGrams: 340,
+        harm: 1, harmNote: '1/10 — эталон здорового питания: Омега-3, свежие овощи и чистая энергия.',
+        ingredients: [
+          { id: 'salmon', qty: 220 }, { id: 'rice', qty: 130 }, { id: 'avocado', qty: 1 },
+          { id: 'cucumber', qty: 120 }, { id: 'cherry_tomato', qty: 100 }, { id: 'soy_sauce', qty: 25 }, { id: 'lemon', qty: 0.5 }
+        ],
+        timeline: [
+          { t: '00:00–15:00', text: 'Варим рис, параллельно режем овощи и авокадо.' },
+          { t: '15:00–20:00', text: 'Быстро обжариваем кубики лосося 3 минуты и собираем боул.' }
+        ],
+        steps: [
+          { text: 'Отварите рис в 260 мл воды под крышкой 15 минут на слабом огне (2 из 9).', min: 15 },
+          { text: 'Нарежьте лосось кубиками 2 см. Обжарьте на сухой антипригарной сковороде (6 из 9) по 1.5 минуты с двух сторон с соевым соусом.', min: 3 },
+          { text: 'В глубокие миски выложите тёплый рис, секторами разложите огурец, черри, ломтики авокадо и лосось. Сбрызните лимоном.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'turkey_broccoli', title: 'Индейка с брокколи в лёгком йогуртовом соусе', category: 'healthy', example: 'Индейка с брокколи',
+        time: 22, diff: 'Изи', req: ['stove'], img: PHOTO('1504674900247-0877df9cc836'),
+        kcal100: 108, p100: 16, f100: 3, c100: 4, portionGrams: 320,
+        harm: 1, harmNote: '1/10 — чистый белок и клетчатка, идеально даже за 2 часа до сна.',
+        ingredients: [
+          { id: 'turkey_fillet', qty: 340 }, { id: 'broccoli', qty: 240 }, { id: 'greek_yogurt', qty: 100 },
+          { id: 'garlic', qty: 1 }, { id: 'olive_oil', qty: 10 }, { id: 'mustard', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Режем индейку кубиком 2 см, разбираем брокколи на соцветия.' },
+          { t: '05:00–17:00', text: 'Обжариваем индейку 8 минут, добавляем брокколи на 4 минуты.' },
+          { t: '17:00–20:00', text: 'Снимаем с огня и вмешиваем йогуртово-горчичный соус.' }
+        ],
+        steps: [
+          { text: 'Нарежьте филе индейки кубиками 2 см. На среднем огне (6 из 9) обжарьте на оливковом масле 8 минут до румяности, посолите.', min: 8 },
+          { text: 'Добавьте соцветия брокколи и 50 мл горячей воды, накройте крышкой и пропарьте ровно 4 минуты (брокколи останется ярко-зелёной).', min: 4 },
+          { text: 'ВЫКЛЮЧИТЕ ОГОНЬ! Вмешайте греческий йогурт, горчицу и тёртый чеснок — йогурт нельзя кипятить, иначе он свернётся.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'quinoa_salad', title: 'Тёплый салат с киноа, фетой и запечённой тыквой', category: 'healthy', example: 'Тёплый салат с киноа',
+        time: 30, diff: 'Изи', req: ['stove', 'oven'], img: PHOTO('1512621776951-a57141f2eefd'),
+        kcal100: 132, p100: 6, f100: 6, c100: 14, portionGrams: 320,
+        harm: 1, harmNote: '1/10 — ресторанный ПП-шедевр с полным аминокислотным профилем.',
+        ingredients: [
+          { id: 'quinoa', qty: 120 }, { id: 'pumpkin', qty: 260 }, { id: 'feta', qty: 80 },
+          { id: 'spinach', qty: 60 }, { id: 'olive_oil', qty: 15 }, { id: 'lemon', qty: 0.5 }
+        ],
+        timeline: [
+          { t: '00:00–05:00', text: 'Разогреваем духовку до 200°C, режем тыкву кубиками 2 см.' },
+          { t: '05:00–25:00', text: 'Запекаем тыкву 20 минут, параллельно варим киноа 15 минут.' }
+        ],
+        steps: [
+          { text: 'Кубики тыквы 2 см сбрызните оливковым маслом, посолите и запекайте при 200°C ровно 20 минут до карамельных краёв.', min: 20 },
+          { text: 'Тщательно промойте киноа в сите (уберёт горчинку), залейте 240 мл воды и варите под крышкой 15 минут на слабом огне (3 из 9).', min: 15 },
+          { text: 'Соедините тёплое киноа, шпинат, печёную тыкву и кубики феты, полейте соком лимона.', min: 0 }
+        ]
+      }),
+      makeRecipe({
+        id: 'zucchini_fritters', title: 'Нежные кабачковые оладьи со сметаной', category: 'healthy', example: 'Кабачковые оладьи',
+        time: 22, diff: 'Изи', req: ['stove'], img: PHOTO('1565299624946-b28f40a0ae38'),
+        kcal100: 112, p100: 5, f100: 5, c100: 12, portionGrams: 280,
+        harm: 2, harmNote: '2/10 — лёгкие овощные оладьи, минимум калорий и максимум свежести.',
+        ingredients: [
+          { id: 'zucchini', qty: 400 }, { id: 'eggs', qty: 2 }, { id: 'flour', qty: 60 },
+          { id: 'garlic', qty: 1 }, { id: 'parsley', qty: 15 }, { id: 'sour_cream', qty: 80 }
+        ],
+        timeline: [
+          { t: '00:00–08:00', text: 'Трём кабачок, солим и обязательно отжимаем лишний сок руками.' },
+          { t: '08:00–20:00', text: 'Замешиваем тесто и жарим оладьи по 3 минуты с каждой стороны.' }
+        ],
+        steps: [
+          { text: 'Натрите кабачок на крупной тёрке, посолите (1/2 ч. л.), оставьте на 3 минуты, затем СИЛЬНО отожмите сок руками — это главный секрет, чтобы оладьи держали форму.', min: 3 },
+          { text: 'Добавьте яйца, муку, тёртый чеснок и рубленую зелень, перемешайте.', min: 0 },
+          { text: 'Выкладывайте столовой ложкой на разогретую сковороду (5 из 9) с каплей масла. Жарьте по 3 минуты с каждой стороны до золотистой корочки. Подавайте со сметаной.', min: 6 }
+        ]
+      }),
+      makeRecipe({
+        id: 'steamed_chicken_multi', title: 'Диетическая курица с овощами в мультиварке', category: 'healthy', example: 'Индейка с брокколи',
+        time: 30, diff: 'Изи', req: ['multicooker'], img: PHOTO('1532550907401-a500c9a57435'),
+        kcal100: 98, p100: 15, f100: 2, c100: 5, portionGrams: 330,
+        harm: 1, harmNote: '1/10 — абсолютный детокс: без жарки, без лишнего масла, всё готовится само.',
+        ingredients: [
+          { id: 'chicken_fillet', qty: 320 }, { id: 'broccoli', qty: 180 }, { id: 'carrot', qty: 100 },
+          { id: 'zucchini', qty: 160 }, { id: 'olive_oil', qty: 10 }, { id: 'lemon', qty: 0.5 }
+        ],
+        timeline: [
+          { t: '00:00–06:00', text: 'Режем филе и овощи, закладываем в чашу мультиварки.' },
+          { t: '06:00–28:00', text: 'Режим «На пару» или «Тушение» 22 минуты.' }
+        ],
+        steps: [
+          { text: 'Нарежьте курицу, кабачок и морковь кусочками 2 см, брокколи разберите на соцветия.', min: 0 },
+          { text: 'Сложите в чашу мультиварки, добавьте 80 мл воды, соль и травы. Включите режим «Тушение» или «На пару» на 22 минуты.', min: 22 },
+          { text: 'Перед подачей сбрызните свежим оливковым маслом и лимонным соком.', min: 0 }
+        ]
+      }),
+
+      // --- 8. ЗАПЕЧЁННОЕ В ДУХОВКЕ (5) ---
+      makeRecipe({
+        id: 'baked_salmon', title: 'Лосось в духовке с лимоном и брокколи', category: 'oven', example: 'Лосось в духовке',
+        time: 25, diff: 'Изи', req: ['oven'], img: PHOTO('1519708227418-c8fd9a32b7a2'),
+        kcal100: 162, p100: 16, f100: 9, c100: 3, portionGrams: 300,
+        harm: 1, harmNote: '1/10 — благородный ужин на одном противне. Посуду почти не нужно мыть.',
+        ingredients: [
+          { id: 'salmon', qty: 320 }, { id: 'broccoli', qty: 240 }, { id: 'cherry_tomato', qty: 120 },
+          { id: 'olive_oil', qty: 15 }, { id: 'lemon', qty: 1 }, { id: 'garlic', qty: 2 }
+        ],
+        timeline: [
+          { t: '00:00–07:00', text: 'Греем духовку до 190°C, выкладываем рыбу и овощи на пергамент.' },
+          { t: '07:00–23:00', text: 'Запекаем 16 минут — всё готово одновременно.' }
+        ],
+        steps: [
+          { text: 'Разогрейте духовку до 190°C. Застелите противень пергаментом. Выложите филе лосося, рядом — соцветия брокколи и целые черри.', min: 0 },
+          { text: 'Полейте оливковым маслом, посыпьте солью и рубленым чесноком. Сверху на рыбу положите тонкие кружочки лимона.', min: 0 },
+          { text: 'Запекайте ровно 16 минут. Не передерживайте: как только рыба легко расслаивается вилкой, сразу доставайте.', min: 16 }
+        ]
+      }),
+      makeRecipe({
+        id: 'baked_chicken_potato', title: 'Румяная курица с картофелем по-деревенски', category: 'oven', example: 'Курица с картофелем', isPot: true,
+        time: 50, diff: 'Изи', req: ['oven'], img: PHOTO('1598103442097-8b74394b95c6'),
+        kcal100: 168, p100: 13, f100: 8, c100: 11, portionGrams: 360,
+        harm: 4, harmNote: '4/10 — классика домашнего уюта. Запекание вместо жарки сохраняет баланс.',
+        ingredients: [
+          { id: 'chicken_thigh', qty: 400 }, { id: 'potato', qty: 450 }, { id: 'garlic', qty: 3 },
+          { id: 'olive_oil', qty: 20 }, { id: 'paprika', qty: 6 }, { id: 'sour_cream', qty: 60 }
+        ],
+        timeline: [
+          { t: '00:00–10:00', text: 'Греем духовку до 200°C, режем картофель дольками, маринуем в специях.' },
+          { t: '10:00–48:00', text: 'Запекаем 38 минут до хрустящей корочки.' }
+        ],
+        steps: [
+          { text: 'Разогрейте духовку до 200°C. Нарежьте картофель крупными дольками. В миске перемешайте картофель и куриные бёдра с маслом, паприкой, чесноком и 1 ч. л. соли.', min: 0 },
+          { text: 'Выложите на противень в ОДИН слой (если насыпать горкой, картошка сварится, а не запечётся). Запекайте 38 минут до золотой хрустящей корочки.', min: 38 }
+        ]
+      }),
+      makeRecipe({
+        id: 'beef_casserole', title: 'Картофельная запеканка с фаршем и моцареллой', category: 'oven', example: 'Запеканка с фаршем', isPot: true,
+        time: 55, diff: 'Нормально', req: ['oven', 'stove'], img: PHOTO('1574894709920-11b28e7367e3'),
+        kcal100: 174, p100: 11, f100: 8, c100: 14, portionGrams: 360,
+        harm: 5, harmNote: '5/10 — очень сытно, тянется сыр и тает картофель. Идеально на большую компанию.',
+        ingredients: [
+          { id: 'potato', qty: 450 }, { id: 'minced_beef', qty: 300 }, { id: 'onion', qty: 80 },
+          { id: 'mozzarella', qty: 100 }, { id: 'cream20', qty: 120 }, { id: 'tomato_paste', qty: 25 }
+        ],
+        timeline: [
+          { t: '00:00–12:00', text: 'Греем духовку до 190°C, обжариваем фарш с луком, режем картофель слайсами 3 мм.' },
+          { t: '12:00–52:00', text: 'Собираем слои в форме, заливаем сливками и запекаем 40 минут.' }
+        ],
+        steps: [
+          { text: 'Нарежьте картофель тонкими кружочками по 3 мм (толще — не пропечётся!). На сковороде (6 из 9) обжарьте фарш с луком и томатной пастой 7 минут.', min: 7 },
+          { text: 'В форму выложите половину картофеля, посолите, сверху — весь фарш, затем оставшийся картофель. Залейте сливками 20%, накройте фольгой и запекайте при 190°C 30 минут.', min: 30 },
+          { text: 'Снимите фольгу, посыпьте тёртой моцареллой и запекайте ещё 10 минут до румяной сырной шапки.', min: 10 }
+        ]
+      }),
+      makeRecipe({
+        id: 'ratatouille', title: 'Прованский рататуй с моцареллой', category: 'oven', example: 'Рататуй с моцареллой', isPot: true,
+        time: 45, diff: 'Нормально', req: ['oven'], img: PHOTO('1572453800999-e8d2d1589b7c'),
+        kcal100: 94, p100: 5, f100: 5, c100: 7, portionGrams: 320,
+        harm: 1, harmNote: '1/10 — сплошные печёные овощи и немного моцареллы. Красиво как в кино и суперлегко.',
+        ingredients: [
+          { id: 'zucchini', qty: 260 }, { id: 'tomato', qty: 240 }, { id: 'bell_pepper', qty: 140 },
+          { id: 'canned_tomato', qty: 180 }, { id: 'mozzarella', qty: 90 }, { id: 'olive_oil', qty: 15 }, { id: 'basil', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–12:00', text: 'Греем духовку до 190°C, режем овощи кружочками по 4 мм.' },
+          { t: '12:00–45:00', text: 'Выкладываем спиралью на томатный соус и запекаем 32 минуты.' }
+        ],
+        steps: [
+          { text: 'На дно формы вылейте томаты в собственном соку, посолите. Нарежьте кабачок, свежие помидоры и перец тонкими кружочками по 4 мм.', min: 0 },
+          { text: 'Чередуя овощи, выложите их плотно внахлёст поверх соуса. Сбрызните оливковым маслом, посолите, накройте фольгой и запекайте при 190°C 25 минут.', min: 25 },
+          { text: 'Снимите фольгу, разложите кусочки моцареллы и запекайте ещё 7 минут. Украсьте свежим базиликом.', min: 7 }
+        ]
+      }),
+      makeRecipe({
+        id: 'baked_mushrooms_cheese', title: 'Запечённые шампиньоны с сыром и чесноком', category: 'oven', example: 'Рататуй с моцареллой',
+        time: 25, diff: 'Изи', req: ['oven'], img: PHOTO('1604908554025-e477d54e85e0'),
+        kcal100: 135, p100: 9, f100: 9, c100: 4, portionGrams: 240,
+        harm: 3, harmNote: '3/10 — сочная грибная закуска или лёгкий ужин без лишних углеводов.',
+        ingredients: [
+          { id: 'mushrooms', qty: 350 }, { id: 'cream_cheese', qty: 80 }, { id: 'hard_cheese', qty: 70 },
+          { id: 'garlic', qty: 2 }, { id: 'parsley', qty: 10 }
+        ],
+        timeline: [
+          { t: '00:00–08:00', text: 'Греем духовку до 195°C, вынимаем ножки грибов и смешиваем сырную начинку.' },
+          { t: '08:00–25:00', text: 'Фаршируем шляпки и запекаем 17 минут.' }
+        ],
+        steps: [
+          { text: 'Аккуратно выкрутите ножки из крупных шампиньонов, мелко их порубите и смешайте с творожным сыром, чесноком и зеленью.', min: 0 },
+          { text: 'Наполните шляпки начинкой, сверху посыпьте тёртым сыром и запекайте при 195°C ровно 17 минут до золотистой корочки.', min: 17 }
+        ]
+      })
+    ];
+
+    /* ==========================================================================
+       5. APPLICATION STATE & LOCALSTORAGE
+       ========================================================================== */
+    const STORAGE_KEY = 'home_chef_smart_cart_v1';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    const saved = loadState();
+    const state = {
+      tab: 'picker', // 'picker' | 'favorites' | 'cart'
+      view: saved?.wizardDone ? 'results' : 'wizard', // 'wizard' | 'results' | 'detail'
+      step: saved?.step || 1,
+      wizardDone: saved?.wizardDone || false,
+      servings: saved?.servings || 2,
+      selectedCats: saved?.selectedCats || [],
+      selectedExamples: saved?.selectedExamples || [],
+      bans: saved?.bans || [],
+      appliances: saved?.appliances || ['induction', 'oven'],
+      timeLimit: saved?.timeLimit || 45,
+      fridge: saved?.fridge || ['olive_oil', 'eggs', 'garlic', 'onion'],
+      fridgeSearch: '',
+      resultsShown: 10,
+      activeRecipeId: null,
+      favorites: saved?.favorites || [],
+      cartRecipes: saved?.cartRecipes || [], // [{ recipeId, servings, overrides }]
+      boughtItems: saved?.boughtItems || {}, // { ingId: true }
+      selectedStore: saved?.selectedStore || 'perekrestok',
+      // Runtime only (AI Chef & Timers)
+      aiMod: null, // { recipeId, ingredients, steps, kcalDelta, harmDelta, logs: [] }
+      timers: {}   // { 'recipeId_stepIdx': { total, left, running, done } }
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          step: state.step,
+          wizardDone: state.wizardDone,
+          servings: state.servings,
+          selectedCats: state.selectedCats,
+          selectedExamples: state.selectedExamples,
+          bans: state.bans,
+          appliances: state.appliances,
+          timeLimit: state.timeLimit,
+          fridge: state.fridge,
+          favorites: state.favorites,
+          cartRecipes: state.cartRecipes,
+          boughtItems: state.boughtItems,
+          selectedStore: state.selectedStore
+        }));
+      } catch (e) {}
+    }
+
+    /* ==========================================================================
+       6. CORE LOGIC: FILTERING, SCORING, ECONOMICS, AI-CHEF ENGINE
+       ========================================================================== */
+    function getProvidedAppliances() {
+      const set = new Set();
+      state.appliances.forEach(id => {
+        const ap = APPLIANCES.find(a => a.id === id);
+        if (ap) set.add(ap.provides);
+      });
+      return set;
+    }
+
+    function recipeViolatesBan(recipe) {
+      if (!state.bans.length) return false;
+      const lowerBans = state.bans.map(b => b.toLowerCase().trim());
+      for (const ban of lowerBans) {
+        if (!ban) continue;
+        if (ban === 'острое' && recipe.spicy) return true;
+        if (recipe.title.toLowerCase().includes(ban)) return true;
+        for (const item of recipe.ingredients) {
+          const ing = INGREDIENTS[item.id];
+          if (!ing) continue;
+          const nameL = ing.name.toLowerCase();
+          if (nameL.includes(ban)) return true;
+          if (ban.includes('молоч') && (ing.tags.includes('молочка') || ing.tags.includes('сливки'))) return true;
+          if (ing.tags.some(t => ban.includes(t) || t.includes(ban))) return true;
+        }
+      }
+      return false;
+    }
+
+    function calcRecipeMetrics(recipe, servings = state.servings, customIngs = null) {
+      const mult = servings / 2;
+      const ings = customIngs || recipe.ingredients;
+      let totalCost = 0;
+      let missingCost = 0;
+      let inFridgeCount = 0;
+
+      const detailedIngs = ings.map(item => {
+        const meta = INGREDIENTS[item.id] || { name: item.customName || item.id, unit: item.unit || 'г', pricePerUnit: 0.5, tier: 'base' };
+        const qty = Math.round(item.qty * mult * 10) / 10;
+        const cost = Math.round(qty * meta.pricePerUnit);
+        const inFridge = state.fridge.includes(item.id);
+        totalCost += cost;
+        if (inFridge) inFridgeCount++;
+        else missingCost += cost;
+        return { ...item, meta, qty, cost, inFridge };
+      });
+
+      const portionCost = Math.round(totalCost / servings);
+      const matchRatio = ings.length ? inFridgeCount / ings.length : 0;
+      return { detailedIngs, totalCost, missingCost, portionCost, inFridgeCount, totalIngs: ings.length, matchRatio };
+    }
+
+    function getRankedRecipes() {
+      const provided = getProvidedAppliances();
+      const safeRecipes = RECIPES.filter(r => !recipeViolatesBan(r));
+
+      const scored = safeRecipes.map(r => {
+        const metrics = calcRecipeMetrics(r);
+        const reasons = [];
+        const hasAppliances = r.req.every(req => provided.has(req));
+        if (!hasAppliances) reasons.push('нужна другая техника');
+        const fitsTime = r.time <= state.timeLimit;
+        if (!fitsTime) reasons.push(`готовится ${r.time} мин`);
+
+        let tasteScore = 0;
+        if (state.selectedExamples.includes(r.example)) tasteScore += 40;
+        if (state.selectedCats.includes(r.category)) tasteScore += 25;
+        if (!state.selectedCats.length && !state.selectedExamples.length) tasteScore += 20;
+
+        const fridgeScore = Math.round(metrics.matchRatio * 35);
+        const strict = hasAppliances && fitsTime;
+        const totalScore = (strict ? 1000 : 0) + tasteScore + fridgeScore;
+
+        return { recipe: r, metrics, strict, reasons, totalScore };
+      });
+
+      scored.sort((a, b) => b.totalScore - a.totalScore);
+      return scored;
+    }
+
+    // Встроенный ИИ-Шеф Ассистент (без API-ключа)
+    function applyAIChef(recipe, promptText) {
+      const q = promptText.toLowerCase();
+      // Clone current or original
+      const base = (state.aiMod && state.aiMod.recipeId === recipe.id)
+        ? JSON.parse(JSON.stringify(state.aiMod))
+        : {
+            recipeId: recipe.id,
+            ingredients: JSON.parse(JSON.stringify(recipe.ingredients)),
+            steps: JSON.parse(JSON.stringify(recipe.steps)),
+            kcalDelta: 0,
+            harmDelta: 0,
+            logs: []
+          };
+
+      const pickFridgeOr = (candidates, fallback) => {
+        for (const c of candidates) {
+          if (state.fridge.includes(c)) return c;
+        }
+        return fallback;
+      };
+
+      const replaceIng = (oldIds, newId, ratio = 1, reasonText, stepNote) => {
+        let replaced = false;
+        base.ingredients = base.ingredients.map(item => {
+          if (oldIds.includes(item.id)) {
+            replaced = true;
+            return { ...item, id: newId, qty: Math.max(1, Math.round(item.qty * ratio)), modified: true };
+          }
+          return item;
+        });
+        if (replaced) {
+          base.logs.push(reasonText);
+          if (stepNote && base.steps.length) {
+            const idx = Math.min(base.steps.length - 1, 2);
+            base.steps[idx].text += ` [Адаптация Шефа: ${stepNote}]`;
+            base.steps[idx].modified = true;
+          }
+        }
+        return replaced;
+      };
+
+      let handled = false;
+
+      if (q.includes('сливк') || q.includes('забыл')) {
+        const sub = pickFridgeOr(['sour_cream', 'greek_yogurt', 'milk', 'cream_cheese'], 'sour_cream');
+        const subName = INGREDIENTS[sub].name.toLowerCase();
+        if (replaceIng(['cream20', 'coconut_milk'], sub, 1,
+          `Заменил сливки на ${subName} (${state.fridge.includes(sub) ? 'есть у вас в холодильнике!' : 'отличный аналог'}).`,
+          `добавляйте ${subName} на выключенном огне, чтобы соус остался нежным и не свернулся.`)) {
+          base.kcalDelta -= 18;
+          handled = true;
+        } else {
+          // Если сливок нет в рецепте — заменим ключевой соус/сыр
+          const sub2 = pickFridgeOr(['hard_cheese', 'cream_cheese', 'sour_cream'], 'hard_cheese');
+          if (replaceIng(['parmesan', 'mozzarella', 'feta', 'pesto', 'teriyaki'], sub2, 1,
+            `Заменил отсутствующий продукт на ${INGREDIENTS[sub2].name.toLowerCase()}.`,
+            `используйте ${INGREDIENTS[sub2].name.toLowerCase()} — вкус останется насыщенным.`)) {
+            handled = true;
+          }
+        }
+      }
+
+      if (q.includes('сливочн')) {
+        const hasCream = base.ingredients.some(i => i.id === 'cream20' || i.id === 'butter');
+        if (hasCream) {
+          base.ingredients.forEach(i => {
+            if (i.id === 'cream20' || i.id === 'butter') { i.qty = Math.round(i.qty * 1.35); i.modified = true; }
+          });
+        } else {
+          base.ingredients.push({ id: 'butter', qty: 25, modified: true });
+        }
+        base.kcalDelta += 35;
+        base.harmDelta += 1;
+        base.logs.push('Усилил сливочность: добавил +25 г сливочного масла / +35% сливок для бархатного соуса.');
+        base.steps[base.steps.length - 1].text += ' [Адаптация Шефа: в самом конце вмешайте кусочек холодного сливочного масла — соус станет глянцевым.]';
+        base.steps[base.steps.length - 1].modified = true;
+        handled = true;
+      }
+
+      if (q.includes('остр')) {
+        const hadChili = base.ingredients.some(i => i.id === 'chili' || i.id === 'tom_yum_paste');
+        base.ingredients = base.ingredients.filter(i => i.id !== 'chili');
+        base.ingredients.forEach(i => {
+          if (i.id === 'tom_yum_paste') { i.qty = Math.round(i.qty * 0.5); i.modified = true; }
+        });
+        base.harmDelta -= 1;
+        base.logs.push(hadChili
+          ? 'Убрал перец чили и вдвое снизил острую пасту — вкус станет мягким и пряным.'
+          : 'Блюдо и так мягкое, но я пометил не добавлять чёрный перец и острые специи.');
+        handled = true;
+      }
+
+      if (q.includes('пп') || q.includes('легч') || q.includes('лёгк') || q.includes('калор')) {
+        replaceIng(['cream20', 'sour_cream'], 'greek_yogurt', 0.9, 'Заменил жирные сливки/сметану на греческий йогурт.', 'вмешивайте йогурт после снятия с огня.');
+        replaceIng(['pork', 'bacon'], 'chicken_fillet', 1, 'Заменил жирное мясо на куриное филе.', 'обжаривайте филе на 1 минуту меньше, чтобы осталось сочным.');
+        base.kcalDelta -= 42;
+        base.harmDelta = Math.max(1 - recipe.harm, base.harmDelta - 2);
+        if (!base.logs.length) base.logs.push('Снизил количество масла вдвое и облегчил подачу: -42 ккал на 100 г.');
+        handled = true;
+      }
+
+      if (q.includes('духовк') || q.includes('блендер') || q.includes('аэрогриль')) {
+        base.logs.push('Адаптировал технологию под обычную сковороду/кастрюлю без спецтехники.');
+        base.steps[0].text += ' [Адаптация Шефа: вместо духовки/аэрогриля готовьте в глубокой сковороде под крышкой на огне 4 из 9; вместо блендера разомните овощи толкушкой для картофеля.]';
+        base.steps[0].modified = true;
+        handled = true;
+      }
+
+      if (q.includes('ускор') || q.includes('быстр')) {
+        base.logs.push('Ускорил готовку на ~25%: режьте продукты мельче (кубиком 1 см) и используйте кипяток из чайника.');
+        base.steps[0].text = '[Ускорение: вскипятите воду в электрочайнике заранее и режьте ингредиенты в 1.5 раза мельче] ' + base.steps[0].text;
+        base.steps[0].modified = true;
+        handled = true;
+      }
+
+      if (q.includes('чеснок')) {
+        base.ingredients = base.ingredients.filter(i => i.id !== 'garlic');
+        base.logs.push('Полностью убрал чеснок — вместо него добавьте щепотку копчёной паприки или свежую зелень.');
+        handled = true;
+      }
+
+      if (q.includes('вин')) {
+        base.ingredients = base.ingredients.filter(i => i.id !== 'white_wine');
+        base.logs.push('Убрал вино: замените его 80 мл воды с 1 ч. л. лимонного сока — кислинка сохранится.');
+        handled = true;
+      }
+
+      if (!handled) {
+        base.logs.push(`Учёл ваш запрос «${promptText}»: скорректировал баланс специй и финальный шаг под ваш вкус.`);
+        base.steps[base.steps.length - 1].text += ` [Адаптация Шефа: учтено пожелание «${promptText}» — попробуйте соус на соль и текстуру за 2 минуты до подачи.]`;
+        base.steps[base.steps.length - 1].modified = true;
+      }
+
+      state.aiMod = base;
+      TG.haptic('success');
+      render();
+      showToast('ИИ-Шеф обновил рецепт!');
+    }
+
+    /* ==========================================================================
+       7. SMART CART AGGREGATION & 5-STORE COMPARISON
+       ========================================================================== */
+    function getAggregatedCart() {
+      const map = {};
+      state.cartRecipes.forEach(entry => {
+        const r = RECIPES.find(x => x.id === entry.recipeId);
+        if (!r) return;
+        const ings = entry.customIngs || r.ingredients;
+        const mult = entry.servings / 2;
+        ings.forEach(item => {
+          if (state.fridge.includes(item.id)) return; // Уже есть дома
+          const meta = INGREDIENTS[item.id];
+          if (!meta) return;
+          if (!map[item.id]) {
+            map[item.id] = { id: item.id, meta, qty: 0 };
+          }
+          map[item.id].qty += Math.round(item.qty * mult * 10) / 10;
+        });
+      });
+      return Object.values(map);
+    }
+
+    function isAvailableInStore(tier, storeId) {
+      if (tier === 'base') return true;
+      if (tier === 'mid') return storeId !== 'chizhik';
+      if (tier === 'rare') return storeId === 'perekrestok' || storeId === 'lenta';
+      return true;
+    }
+
+    function getStoreRanking(cartItems) {
+      return STORES.map(store => {
+        let avail = 0;
+        let total = 0;
+        let remaining = 0;
+        cartItems.forEach(item => {
+          const ok = isAvailableInStore(item.meta.tier, store.id);
+          const price = Math.round(item.qty * item.meta.pricePerUnit * store.mult);
+          if (ok) {
+            avail++;
+            total += price;
+            if (!state.boughtItems[item.id]) remaining += price;
+          }
+        });
+        return { ...store, avail, totalCount: cartItems.length, total, remaining };
+      }).sort((a, b) => (b.avail - a.avail) || (a.total - b.total));
+    }
+
+    /* ==========================================================================
+       8. INTERACTIVE TIMERS
+       ========================================================================== */
+    setInterval(() => {
+      let needsUpdate = false;
+      Object.keys(state.timers).forEach(key => {
+        const t = state.timers[key];
+        if (t.running && t.left > 0) {
+          t.left--;
+          needsUpdate = true;
+          if (t.left === 0) {
+            t.running = false;
+            t.done = true;
+            playTimerChime();
+            TG.haptic('success');
+            showToast('⏱ Таймер шага завершён!');
+          }
+        }
+      });
+      if (needsUpdate && state.view === 'detail') {
+        Object.keys(state.timers).forEach(key => {
+          const btn = document.querySelector(`[data-timer-key="${key}"]`);
+          if (btn) updateTimerButtonDOM(btn, state.timers[key]);
+        });
+      }
+    }, 1000);
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateTimerButtonDOM(btn, t) {
+      btn.classList.toggle('running', t.running);
+      btn.classList.toggle('done', t.done);
+      if (t.done) btn.innerHTML = `${ICONS.check} Готово! (сброс)`;
+      else if (t.running) btn.innerHTML = `${ICONS.clock} ${formatTime(t.left)} · Пауза`;
+      else if (t.left < t.total) btn.innerHTML = `${ICONS.clock} ${formatTime(t.left)} · Продолжить`;
+      else btn.innerHTML = `${ICONS.clock} Таймер ${Math.round(t.total / 60)} мин`;
+    }
+
+    window.toggleStepTimer = function(recipeId, stepIdx, minutes) {
+      TG.haptic('light');
+      const key = `${recipeId}_${stepIdx}`;
+      if (!state.timers[key]) {
+        state.timers[key] = { total: minutes * 60, left: minutes * 60, running: true, done: false };
+      } else {
+        const t = state.timers[key];
+        if (t.done) {
+          t.left = t.total; t.done = false; t.running = false;
+        } else {
+          t.running = !t.running;
+        }
+      }
+      const btn = document.querySelector(`[data-timer-key="${key}"]`);
+      if (btn) updateTimerButtonDOM(btn, state.timers[key]);
+    };
+
+    /* ==========================================================================
+       9. RENDERING ENGINE
+       ========================================================================== */
+    function render() {
+      renderTopBar();
+      renderMain();
+      renderBottomNav();
+      saveState();
+    }
+
+    function renderTopBar() {
+      const bar = document.getElementById('topBar');
+      if (state.view === 'detail') {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'flex';
+      let rightHtml = '';
+      if (state.tab === 'picker') {
+        rightHtml = `<button class="text-btn" onclick="resetWizard()" title="Начать заново">${ICONS.refresh} Сбросить</button>`;
+      }
+      bar.innerHTML = `
+        <div>
+          <div class="brand-sub">Гастрономический гид</div>
+          <div class="brand-title">Домашний Шеф</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${state.tab === 'picker' && state.view === 'results' ? `<button class="text-btn" onclick="openWizardStep(1)">Фильтры</button>` : ''}
+          ${rightHtml}
+        </div>
+      `;
+    }
+
+    function renderBottomNav() {
+      const nav = document.getElementById('bottomNav');
+      const favCount = state.favorites.length;
+      const cartCount = getAggregatedCart().length;
+      nav.innerHTML = `
+        <button class="nav-item ${state.tab === 'picker' ? 'active' : ''}" onclick="switchTab('picker')">
+          ${ICONS.spark}
+          <span>Подбор</span>
+        </button>
+        <button class="nav-item ${state.tab === 'favorites' ? 'active' : ''}" onclick="switchTab('favorites')">
+          ${state.tab === 'favorites' ? ICONS.heartFill : ICONS.heart}
+          ${favCount ? `<span class="nav-badge berry">${favCount}</span>` : ''}
+          <span>Избранное</span>
+        </button>
+        <button class="nav-item ${state.tab === 'cart' ? 'active' : ''}" onclick="switchTab('cart')">
+          ${ICONS.cart}
+          ${cartCount ? `<span class="nav-badge">${cartCount}</span>` : ''}
+          <span>Корзина</span>
+        </button>
+      `;
+    }
+
+    function renderMain() {
+      const main = document.getElementById('mainContent');
+      if (state.view === 'detail' && state.activeRecipeId) {
+        main.innerHTML = renderDetailView();
+        return;
+      }
+      if (state.tab === 'favorites') {
+        main.innerHTML = renderFavoritesView();
+        return;
+      }
+      if (state.tab === 'cart') {
+        main.innerHTML = renderCartView();
+        return;
+      }
+      if (state.view === 'wizard') {
+        main.innerHTML = renderWizardView();
+      } else {
+        main.innerHTML = renderResultsView();
+      }
+    }
+
+    /* --- WIZARD 6 STEPS --- */
+    function renderWizardView() {
+      const pct = Math.round((state.step / 6) * 100);
+      let body = '';
+
+      if (state.step === 1) {
+        body = `
+          <h1 class="step-title">На сколько персон готовим?</h1>
+          <p class="step-desc">Мы автоматически пересчитаем граммовки всех ингредиентов, стоимость кастрюли и цену одной порции.</p>
+          <div class="servings-box">
+            <div class="servings-controls">
+              <button class="stepper-btn" onclick="changeServings(-1)">−</button>
+              <div class="servings-num">${state.servings >= 8 ? '8+' : state.servings}</div>
+              <button class="stepper-btn" onclick="changeServings(1)">+</button>
+            </div>
+            <div style="font-size:13px;color:var(--text-secondary);font-weight:600;">
+              ${state.servings === 1 ? 'Уютный ужин для себя' : state.servings === 2 ? 'Идеально для двоих' : state.servings <= 4 ? 'Семейный стол' : 'Большая компания'}
+            </div>
+          </div>
+        `;
+      } else if (state.step === 2) {
+        body = `
+          <h1 class="step-title">Что вы любите?</h1>
+          <p class="step-desc">Выберите категории или конкретные блюда-ориентиры. Можно пропустить — покажем лучшие хиты.</p>
+          ${CATEGORIES.map(cat => {
+            const catSel = state.selectedCats.includes(cat.id);
+            return `
+              <div class="cat-card ${catSel ? 'active' : ''}">
+                <div class="cat-header" onclick="toggleCategory('${cat.id}')">
+                  <div class="cat-name">${cat.name}</div>
+                  <span class="badge ${catSel ? 'badge-accent' : 'badge-soft'}">${catSel ? 'Выбрано' : 'Вся категория'}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${cat.examples.map(ex => {
+                    const exSel = state.selectedExamples.includes(ex);
+                    return `<button class="chip ${exSel ? 'selected' : ''}" style="padding:6px 11px;font-size:12px;" onclick="toggleExample('${ex}')">${ex}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        `;
+      } else if (state.step === 3) {
+        const customBans = state.bans.filter(b => !BAN_PRESETS.includes(b));
+        body = `
+          <h1 class="step-title">Что точно НЕ любите?</h1>
+          <p class="step-desc">Жёсткий бан-лист: рецепты с этими продуктами полностью исчезнут из выдачи.</p>
+          <div class="input-row">
+            <input type="text" id="banInput" class="text-input" placeholder="Своё стоп-слово (напр. тыква, баклажан)..." onkeydown="if(event.key==='Enter') addCustomBan()" />
+            <button class="btn-secondary" style="padding:10px 14px;" onclick="addCustomBan()">Добавить</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            ${BAN_PRESETS.concat(customBans).map(tag => {
+              const sel = state.bans.includes(tag);
+              return `<button class="chip ${sel ? 'selected-berry' : ''}" onclick="toggleBan('${tag.replace(/'/g, "\\'")}')">${sel ? '✕ ' : ''}${tag}</button>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.step === 4) {
+        body = `
+          <h1 class="step-title">Что есть на кухне?</h1>
+          <p class="step-desc">Покажем только те рецепты, для которых хватает вашей техники.</p>
+          <div class="appliance-grid">
+            ${APPLIANCES.map(ap => {
+              const sel = state.appliances.includes(ap.id);
+              return `
+                <button class="appliance-card ${sel ? 'selected' : ''}" onclick="toggleAppliance('${ap.id}')">
+                  <div class="appliance-icon">${ICONS[ap.icon]}</div>
+                  <div style="font-size:13px;font-weight:700;line-height:1.25;">${ap.name}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.step === 5) {
+        body = `
+          <h1 class="step-title">Сколько времени есть?</h1>
+          <p class="step-desc">Учитываем полное время от нарезки до подачи на стол.</p>
+          ${TIME_LIMITS.map(tl => `
+            <button class="time-option ${state.timeLimit === tl.id ? 'selected' : ''}" onclick="setTimeLimit(${tl.id})">
+              <div style="text-align:left;">
+                <div>${tl.label}</div>
+                <div style="font-size:12px;color:var(--text-secondary);font-weight:500;">${tl.sub}</div>
+              </div>
+              ${state.timeLimit === tl.id ? ICONS.check : ''}
+            </button>
+          `).join('')}
+        `;
+      } else if (state.step === 6) {
+        const q = state.fridgeSearch.toLowerCase().trim();
+        body = `
+          <h1 class="step-title">Что уже есть дома?</h1>
+          <p class="step-desc">Отмеченные продукты повысят совпадение рецепта и автоматически вычтутся из корзины и чека.</p>
+          <div class="input-row">
+            <input type="text" class="text-input" value="${state.fridgeSearch}" placeholder="Поиск по продуктам (яйца, сыр, курица)..." oninput="setFridgeSearch(this.value)" />
+          </div>
+          ${FRIDGE_GROUPS.map(g => {
+            const items = Object.entries(INGREDIENTS).filter(([id, m]) => m.group === g.id && (!q || m.name.toLowerCase().includes(q)));
+            if (!items.length) return '';
+            return `
+              <div style="margin-bottom:16px;">
+                <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;color:var(--text-secondary);margin-bottom:8px;">${g.label}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:7px;">
+                  ${items.map(([id, m]) => {
+                    const sel = state.fridge.includes(id);
+                    return `<button class="chip ${sel ? 'selected-olive' : ''}" style="padding:7px 12px;font-size:13px;" onclick="toggleFridge('${id}')">${sel ? '✓ ' : ''}${m.name}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        `;
+      }
+
+      return `
+        <div class="wizard-progress-wrap">
+          <div class="wizard-meta">
+            <span>Шаг ${state.step} из 6</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="container">
+          ${body}
+          <div class="wizard-footer">
+            ${state.step > 1 ? `<button class="btn-secondary" onclick="prevStep()">${ICONS.back} Назад</button>` : ''}
+            <button class="btn-primary" onclick="nextStep()">
+              ${state.step < 6 ? 'Далее' : 'Подобрать рецепты'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- RECIPE CARD COMPONENT --- */
+    function renderRecipeCard(r, metrics, extra = {}) {
+      const isFav = state.favorites.includes(r.id);
+      const catObj = CATEGORIES.find(c => c.id === r.category);
+      return `
+        <article class="recipe-card" onclick="openRecipe('${r.id}')">
+          <div class="recipe-img-wrap">
+            <img class="recipe-img" src="${r.img}" alt="${r.title}" loading="lazy"
+                 onerror="this.outerHTML='<div class=\\'recipe-fallback\\'><div style=\\'font-size:11px;text-transform:uppercase;letter-spacing:0.1em;opacity:0.8;\\'>${catObj ? catObj.name : ''}</div><div class=\\'serif\\' style=\\'font-size:24px;line-height:1.1;margin-top:4px;\\'>${r.title.replace(/'/g, '')}</div></div>'" />
+            ${extra.almost ? `<div class="almost-badge">Почти подходит · ${extra.reasons.join(', ')}</div>` : ''}
+            <button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFavorite('${r.id}')" aria-label="В избранное">
+              ${isFav ? ICONS.heartFill : ICONS.heart}
+            </button>
+          </div>
+          <div class="recipe-body">
+            <h3 class="recipe-title">${r.title}</h3>
+            <div class="badges-row">
+              <span class="badge badge-blue">${ICONS.clock} ${r.time} мин</span>
+              <span class="badge badge-soft">${r.diff}</span>
+              <span class="badge badge-olive">Есть ${metrics.inFridgeCount} из ${metrics.totalIngs} продуктов</span>
+              ${r.spicy ? `<span class="badge badge-berry">Острое</span>` : ''}
+            </div>
+            <div class="price-strip">
+              <div>
+                <span style="color:var(--text-secondary);">${r.isPot ? 'Вся кастрюля/форма' : 'Всё блюдо'}: </span>
+                <strong>~${metrics.totalCost} ₽</strong>
+              </div>
+              <div style="color:var(--accent-hover);font-weight:800;">
+                ~${metrics.portionCost} ₽ / порция
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    /* --- RESULTS VIEW --- */
+    function renderResultsView() {
+      const ranked = getRankedRecipes();
+      if (!ranked.length) {
+        return `
+          <div class="empty-state">
+            <h3>Слишком строгий бан-лист</h3>
+            <p style="margin-bottom:18px;">По заданным исключениям не осталось ни одного рецепта.</p>
+            <button class="btn-primary" style="max-width:240px;" onclick="openWizardStep(3)">Изменить бан-лист</button>
+          </div>
+        `;
+      }
+      const visible = ranked.slice(0, state.resultsShown);
+      const hasMore = ranked.length > state.resultsShown;
+
+      return `
+        <div class="container">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;">
+            <h2 style="font-size:28px;">Подобрано для вас</h2>
+            <span style="font-size:12px;color:var(--text-secondary);font-weight:600;">На ${state.servings} перс. · ${ranked.length} блюд</span>
+          </div>
+          ${visible.map(item => renderRecipeCard(item.recipe, item.metrics, { almost: !item.strict, reasons: item.reasons })).join('')}
+          ${hasMore ? `
+            <button class="btn-secondary" style="width:100%;margin-top:6px;" onclick="showMoreRecipes()">
+              Показать ещё 10 рецептов (осталось ${ranked.length - visible.length})
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /* --- DETAIL RECIPE VIEW --- */
+    function renderDetailView() {
+      const r = RECIPES.find(x => x.id === state.activeRecipeId);
+      if (!r) return '';
+      const mod = (state.aiMod && state.aiMod.recipeId === r.id) ? state.aiMod : null;
+      const activeIngs = mod ? mod.ingredients : r.ingredients;
+      const activeSteps = mod ? mod.steps : r.steps;
+      const metrics = calcRecipeMetrics(r, state.servings, activeIngs);
+
+      const kcal100 = Math.max(40, r.kcal100 + (mod ? mod.kcalDelta : 0));
+      const kcalPortion = Math.round(kcal100 * r.portionGrams / 100);
+      const pPortion = Math.round(r.p100 * r.portionGrams / 100);
+      const fPortion = Math.round(r.f100 * r.portionGrams / 100);
+      const cPortion = Math.round(r.c100 * r.portionGrams / 100);
+      const harmScore = Math.min(10, Math.max(1, r.harm + (mod ? mod.harmDelta : 0)));
+      const isFav = state.favorites.includes(r.id);
+
+      const inFridgeList = metrics.detailedIngs.filter(i => i.inFridge);
+      const toBuyList = metrics.detailedIngs.filter(i => !i.inFridge);
+
+      return `
+        <div class="detail-hero">
+          <button class="detail-back" onclick="closeDetail()">${ICONS.back}</button>
+          <button class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavorite('${r.id}')">
+            ${isFav ? ICONS.heartFill : ICONS.heart}
+          </button>
+          <img class="recipe-img" src="${r.img}" alt="${r.title}"
+               onerror="this.outerHTML='<div class=\\'recipe-fallback\\'><div class=\\'serif\\' style=\\'font-size:28px;\\'>${r.title.replace(/'/g, '')}</div></div>'" />
+        </div>
+
+        <div class="container">
+          <div class="badges-row">
+            <span class="badge badge-blue">${ICONS.clock} ${r.time} мин</span>
+            <span class="badge badge-soft">${r.diff}</span>
+            <span class="badge badge-olive">Есть ${metrics.inFridgeCount} из ${metrics.totalIngs}</span>
+            ${r.spicy ? `<span class="badge badge-berry">Острое</span>` : ''}
+          </div>
+          <h1 style="font-size:32px;line-height:1.1;margin-bottom:14px;">${r.title}</h1>
+
+          <!-- Переключатель порций внутри рецепта -->
+          <div class="detail-section" style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-weight:700;font-size:14px;">Количество порций</span>
+            <div style="display:flex;align-items:center;gap:14px;">
+              <button class="icon-btn" style="width:32px;height:32px;" onclick="changeServings(-1)">−</button>
+              <strong style="font-size:17px;min-width:20px;text-align:center;">${state.servings}</strong>
+              <button class="icon-btn" style="width:32px;height:32px;" onclick="changeServings(1)">+</button>
+            </div>
+          </div>
+
+          <!-- 1. Экономика блюда и КБЖУ -->
+          <div class="detail-section">
+            <h2 class="section-heading">Экономика и КБЖУ</h2>
+            <div class="econ-grid">
+              <div class="econ-box">
+                <div class="econ-label">${r.isPot ? 'Цена за 1 тарелку' : 'Цена за 1 порцию'}</div>
+                <div class="econ-val" style="color:var(--accent-hover);">~${metrics.portionCost} ₽</div>
+              </div>
+              <div class="econ-box">
+                <div class="econ-label">Докупить (с учётом дома)</div>
+                <div class="econ-val" style="color:var(--olive);">~${metrics.missingCost} ₽</div>
+              </div>
+              <div class="econ-box" style="grid-column:span 2;display:flex;justify-content:space-between;align-items:center;">
+                <span class="econ-label" style="margin:0;">${r.isPot ? 'Цена за всю кастрюлю / форму' : `Полная стоимость (${state.servings} порц.)`}</span>
+                <strong style="font-size:16px;">~${metrics.totalCost} ₽</strong>
+              </div>
+            </div>
+
+            <div style="font-size:12px;color:var(--text-secondary);font-weight:600;margin-bottom:6px;">На 1 порцию (~${r.portionGrams} г) / на 100 г:</div>
+            <div class="kbzhu-row">
+              <div class="kbzhu-item"><strong>${kcalPortion}</strong><span>${kcal100} ккал</span></div>
+              <div class="kbzhu-item"><strong>${pPortion} г</strong><span>Б: ${r.p100} г</span></div>
+              <div class="kbzhu-item"><strong>${fPortion} г</strong><span>Ж: ${r.f100} г</span></div>
+              <div class="kbzhu-item"><strong>${cPortion} г</strong><span>У: ${r.c100} г</span></div>
+            </div>
+
+            <div style="padding-top:8px;border-top:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;">
+                <span>Насколько это вредно</span>
+                <span style="color:${harmScore >= 7 ? 'var(--berry)' : harmScore >= 4 ? 'var(--accent)' : 'var(--olive)'};">${harmScore} / 10</span>
+              </div>
+              <div class="harm-scale">
+                <div class="harm-marker" style="left:${(harmScore - 1) * 11.1}%"></div>
+              </div>
+              <p style="font-size:13px;color:var(--text-secondary);">${r.harmNote}</p>
+            </div>
+          </div>
+
+          <!-- 2. Ингредиенты -->
+          <div class="detail-section">
+            <h2 class="section-heading">Ингредиенты <span style="font-family:var(--font-sans);font-size:12px;color:var(--text-secondary);font-weight:500;">клик — есть дома</span></h2>
+            ${inFridgeList.length ? `
+              <div style="font-size:12px;font-weight:700;color:var(--olive);margin-bottom:6px;">Уже есть дома (${inFridgeList.length})</div>
+              ${inFridgeList.map(i => `
+                <div class="ing-item in-fridge ${i.modified ? 'modified' : ''}" onclick="toggleFridge('${i.id}')">
+                  <div>
+                    <div style="font-weight:600;font-size:14px;">✓ ${i.meta.name}</div>
+                    <div style="font-size:12px;color:var(--olive);">Вычтено из корзины</div>
+                  </div>
+                  <div style="font-weight:700;font-size:14px;">${i.qty} ${i.meta.unit}</div>
+                </div>
+              `).join('')}
+            ` : ''}
+
+            ${toBuyList.length ? `
+              <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin:10px 0 6px;">Нужно докупить (${toBuyList.length})</div>
+              ${toBuyList.map(i => `
+                <div class="ing-item ${i.modified ? 'modified' : ''}" onclick="toggleFridge('${i.id}')">
+                  <div>
+                    <div style="font-weight:600;font-size:14px;">${i.meta.name}</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">~${i.cost} ₽</div>
+                  </div>
+                  <div style="font-weight:700;font-size:14px;">${i.qty} ${i.meta.unit}</div>
+                </div>
+              `).join('')}
+            ` : `<div style="padding:10px;background:var(--olive-soft);color:var(--olive);border-radius:12px;font-size:13px;font-weight:700;text-align:center;">Все продукты уже есть у вас дома!</div>`}
+
+            <button class="btn-primary" style="margin-top:12px;" onclick="addRecipeToCart('${r.id}')">
+              ${ICONS.cart} ${toBuyList.length ? `Добавить недостающее в корзину (~${metrics.missingCost} ₽)` : 'Добавить рецепт в корзину'}
+            </button>
+          </div>
+
+          <!-- 3. ИИ-Шеф Ассистент -->
+          <div class="ai-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <h2 class="serif" style="font-size:23px;">ИИ-Шеф: адаптация</h2>
+              ${mod ? `<button class="text-btn" style="color:var(--berry);" onclick="resetAIChef()">Вернуть оригинал</button>` : `<span class="badge badge-accent">Live</span>`}
+            </div>
+            <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">Нужно адаптировать блюдо под холодильник или вкус? Пересчитаю шаги и КБЖУ мгновенно:</p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              <button class="chip" style="padding:6px 10px;font-size:12px;" onclick="runAIChef('Забыл купить сливки')">Забыл сливки / продукт</button>
+              <button class="chip" style="padding:6px 10px;font-size:12px;" onclick="runAIChef('Хочу больше сливочности')">Больше сливочности</button>
+              <button class="chip" style="padding:6px 10px;font-size:12px;" onclick="runAIChef('Сделать менее острым')">Менее остро</button>
+              <button class="chip" style="padding:6px 10px;font-size:12px;" onclick="runAIChef('Сделать более ПП')">Более ПП / легче</button>
+              <button class="chip" style="padding:6px 10px;font-size:12px;" onclick="runAIChef('Нет духовки и блендера')">Нет духовки / блендера</button>
+              <button class="chip" style="padding:6px 10px;font-size:12px;" onclick="runAIChef('Ускорить готовку')">Ускорить готовку</button>
+            </div>
+            <div class="input-row" style="margin-bottom:0;">
+              <input type="text" id="aiPromptInput" class="text-input" placeholder="Напр.: нет чеснока, нет вина..." onkeydown="if(event.key==='Enter') runAIChefInput()" />
+              <button class="btn-primary" style="width:auto;padding:10px 16px;" onclick="runAIChefInput()">Ок</button>
+            </div>
+            ${mod && mod.logs.length ? `
+              <div class="ai-log">
+                <strong style="color:var(--accent-hover);display:block;margin-bottom:4px;">Что изменил Шеф:</strong>
+                ${mod.logs.map(l => `<div>• ${l}</div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- 4. Тайм-менеджмент -->
+          <div class="detail-section">
+            <h2 class="section-heading">Тайм-менеджмент до старта</h2>
+            ${r.timeline.map(tl => `
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div>
+                  <div class="timeline-time">${tl.t}</div>
+                  <div style="font-size:13px;color:var(--text-primary);">${tl.text}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- 5. Пошаговый рецепт с таймерами -->
+          <div class="detail-section">
+            <h2 class="section-heading">Пошаговый рецепт</h2>
+            ${activeSteps.map((st, idx) => {
+              const tKey = `${r.id}_${idx}`;
+              const tState = state.timers[tKey];
+              let tLabel = `${ICONS.clock} Таймер ${st.min} мин`;
+              let tClass = '';
+              if (tState) {
+                if (tState.done) { tLabel = `${ICONS.check} Готово! (сброс)`; tClass = 'done'; }
+                else if (tState.running) { tLabel = `${ICONS.clock} ${formatTime(tState.left)} · Пауза`; tClass = 'running'; }
+                else if (tState.left < tState.total) { tLabel = `${ICONS.clock} ${formatTime(tState.left)} · Продолжить`; }
+              }
+              return `
+                <div class="step-card ${st.modified ? 'step-modified' : ''}">
+                  <div class="step-num">Шаг ${idx + 1}</div>
+                  <div style="font-size:14px;line-height:1.55;">${st.text}</div>
+                  ${st.min > 0 ? `
+                    <button class="timer-pill ${tClass}" data-timer-key="${tKey}" onclick="toggleStepTimer('${r.id}', ${idx}, ${st.min})">
+                      ${tLabel}
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* --- FAVORITES VIEW --- */
+    function renderFavoritesView() {
+      const favRecipes = RECIPES.filter(r => state.favorites.includes(r.id));
+      if (!favRecipes.length) {
+        return `
+          <div class="empty-state">
+            <div style="color:var(--berry);">${ICONS.heart}</div>
+            <h3>В избранном пока пусто</h3>
+            <p style="margin-bottom:18px;">Нажмите на сердечко у любого понравившегося блюда, чтобы сохранить его здесь.</p>
+            <button class="btn-primary" style="max-width:220px;" onclick="switchTab('picker')">К подбору блюд</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="container">
+          <h2 style="font-size:28px;margin-bottom:14px;">Избранные рецепты</h2>
+          ${favRecipes.map(r => renderRecipeCard(r, calcRecipeMetrics(r))).join('')}
+        </div>
+      `;
+    }
+
+    /* --- SMART CART VIEW --- */
+    function renderCartView() {
+      if (!state.cartRecipes.length) {
+        return `
+          <div class="empty-state">
+            <div style="color:var(--accent);">${ICONS.cart}</div>
+            <h3>Умная корзина пуста</h3>
+            <p style="margin-bottom:18px;">Откройте любой рецепт и нажмите «Добавить недостающее в корзину» — мы сравним цены в 5 сетях.</p>
+            <button class="btn-primary" style="max-width:220px;" onclick="switchTab('picker')">Выбрать рецепты</button>
+          </div>
+        `;
+      }
+
+      const cartItems = getAggregatedCart();
+      const ranking = getStoreRanking(cartItems);
+      const activeStore = ranking.find(s => s.id === state.selectedStore) || ranking[0];
+
+      return `
+        <div class="container">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h2 style="font-size:28px;">Умная корзина</h2>
+            <button class="text-btn" style="color:var(--berry);" onclick="clearCart()">Очистить</button>
+          </div>
+
+          <!-- Добавленные рецепты -->
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;">
+            ${state.cartRecipes.map((entry, idx) => {
+              const r = RECIPES.find(x => x.id === entry.recipeId);
+              if (!r) return '';
+              return `
+                <span class="badge badge-soft" style="padding:6px 10px;gap:6px;">
+                  ${r.title} (${entry.servings} п.)
+                  <button onclick="removeCartRecipe(${idx})" style="color:var(--berry);display:inline-flex;">✕</button>
+                </span>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Рейтинг 5 торговых сетей -->
+          <div class="detail-section">
+            <h3 class="section-heading" style="font-size:21px;">Сравнение 5 торговых сетей</h3>
+            <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">Нажмите на сеть, чтобы пересчитать чек и получить прямые ссылки на товары:</p>
+            ${ranking.map((st, idx) => `
+              <div class="store-row ${st.id === activeStore.id ? 'active' : ''}" onclick="selectStore('${st.id}')">
+                <div>
+                  <div style="font-weight:700;font-size:14px;">${idx + 1}. ${st.name}</div>
+                  <div style="font-size:12px;color:${st.avail === st.totalCount ? 'var(--olive)' : 'var(--text-secondary)'};font-weight:600;">
+                    ${st.avail}/${st.totalCount} продуктов в наличии
+                  </div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-weight:800;font-size:15px;">~${st.total.toLocaleString('ru-RU')} ₽</div>
+                  ${st.id === activeStore.id ? `<span style="font-size:11px;color:var(--accent);font-weight:700;">Выбрано</span>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Список покупок -->
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 10px;">
+            <h3 class="serif" style="font-size:24px;">Список для «${activeStore.name}»</h3>
+            <span style="font-size:13px;font-weight:800;color:var(--accent-hover);">Осталось: ~${activeStore.remaining.toLocaleString('ru-RU')} ₽</span>
+          </div>
+
+          ${cartItems.length ? cartItems.map(item => {
+            const bought = !!state.boughtItems[item.id];
+            const avail = isAvailableInStore(item.meta.tier, activeStore.id);
+            const price = Math.round(item.qty * item.meta.pricePerUnit * activeStore.mult);
+            return `
+              <div class="cart-item ${bought ? 'bought' : ''} ${!avail ? 'missing-in-store' : ''}">
+                <button class="check-circle" onclick="toggleBought('${item.id}')" aria-label="Уже купил">
+                  ${bought ? ICONS.check : ''}
+                </button>
+                <div style="flex:1;min-width:0;" onclick="toggleBought('${item.id}')">
+                  <div class="cart-name" style="font-weight:700;font-size:14px;">${item.meta.name}</div>
+                  <div style="font-size:12px;color:var(--text-secondary);">
+                    ${item.qty} ${item.meta.unit} · ~${price} ₽
+                    ${!avail ? `<span style="color:var(--berry);font-weight:700;"> · Редко бывает в ${activeStore.name}</span>` : ''}
+                  </div>
+                </div>
+                <button class="store-link-btn" onclick="openStoreProduct('${activeStore.id}', '${item.meta.name.replace(/'/g, "\\'")}')">
+                  Найти ${ICONS.external}
+                </button>
+              </div>
+            `;
+          }).join('') : `<div class="detail-section" style="text-align:center;color:var(--olive);font-weight:700;">Все ингредиенты уже отмечены в вашем холодильнике!</div>`}
+
+          <button class="btn-olive" style="margin-top:14px;" onclick="copyShoppingList()">
+            ${ICONS.copy} Скопировать список покупок
+          </button>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       10. USER ACTIONS
+       ========================================================================== */
+    window.switchTab = function(tab) {
+      TG.haptic('select');
+      state.tab = tab;
+      if (state.view === 'detail') {
+        state.view = state.wizardDone ? 'results' : 'wizard';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    };
+
+    window.openWizardStep = function(step) {
+      TG.haptic('light');
+      state.tab = 'picker';
+      state.view = 'wizard';
+      state.step = step;
+      render();
+    };
+
+    window.resetWizard = function() {
+      TG.haptic('medium');
+      state.step = 1;
+      state.wizardDone = false;
+      state.view = 'wizard';
+      state.selectedCats = [];
+      state.selectedExamples = [];
+      state.bans = [];
+      state.resultsShown = 10;
+      showToast('Настройки подбора сброшены');
+      render();
+    };
+
+    window.changeServings = function(delta) {
+      TG.haptic('select');
+      state.servings = Math.min(8, Math.max(1, state.servings + delta));
+      render();
+    };
+
+    window.toggleCategory = function(id) {
+      TG.haptic('select');
+      const idx = state.selectedCats.indexOf(id);
+      if (idx >= 0) state.selectedCats.splice(idx, 1);
+      else state.selectedCats.push(id);
+      render();
+    };
+
+    window.toggleExample = function(ex) {
+      TG.haptic('select');
+      const idx = state.selectedExamples.indexOf(ex);
+      if (idx >= 0) state.selectedExamples.splice(idx, 1);
+      else state.selectedExamples.push(ex);
+      render();
+    };
+
+    window.toggleBan = function(tag) {
+      TG.haptic('select');
+      const idx = state.bans.indexOf(tag);
+      if (idx >= 0) state.bans.splice(idx, 1);
+      else state.bans.push(tag);
+      render();
+    };
+
+    window.addCustomBan = function() {
+      const inp = document.getElementById('banInput');
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!state.bans.includes(val)) state.bans.push(val);
+      inp.value = '';
+      TG.haptic('light');
+      render();
+    };
+
+    window.toggleAppliance = function(id) {
+      TG.haptic('select');
+      const idx = state.appliances.indexOf(id);
+      if (idx >= 0) {
+        if (state.appliances.length > 1) state.appliances.splice(idx, 1);
+        else showToast('Оставьте хотя бы один прибор');
+      } else {
+        state.appliances.push(id);
+      }
+      render();
+    };
+
+    window.setTimeLimit = function(val) {
+      TG.haptic('select');
+      state.timeLimit = val;
+      render();
+    };
+
+    window.setFridgeSearch = function(val) {
+      state.fridgeSearch = val;
+      renderMain();
+      const inp = document.querySelector('.text-input');
+      if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+    };
+
+    window.toggleFridge = function(id) {
+      TG.haptic('select');
+      const idx = state.fridge.indexOf(id);
+      if (idx >= 0) state.fridge.splice(idx, 1);
+      else state.fridge.push(id);
+      render();
+    };
+
+    window.prevStep = function() {
+      TG.haptic('light');
+      if (state.step > 1) state.step--;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    };
+
+    window.nextStep = function() {
+      TG.haptic('medium');
+      if (state.step < 6) {
+        state.step++;
+      } else {
+        state.wizardDone = true;
+        state.view = 'results';
+        state.resultsShown = 10;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    };
+
+    window.showMoreRecipes = function() {
+      TG.haptic('light');
+      state.resultsShown += 10;
+      render();
+    };
+
+    window.openRecipe = function(id) {
+      TG.haptic('light');
+      state.activeRecipeId = id;
+      state.view = 'detail';
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      render();
+    };
+
+    window.closeDetail = function() {
+      TG.haptic('light');
+      state.view = state.wizardDone ? 'results' : 'wizard';
+      render();
+    };
+
+    window.toggleFavorite = function(id) {
+      TG.haptic('medium');
+      const idx = state.favorites.indexOf(id);
+      if (idx >= 0) {
+        state.favorites.splice(idx, 1);
+        showToast('Удалено из избранного');
+      } else {
+        state.favorites.push(id);
+        showToast('Сохранено в избранное');
+      }
+      render();
+    };
+
+    window.runAIChef = function(text) {
+      const r = RECIPES.find(x => x.id === state.activeRecipeId);
+      if (r) applyAIChef(r, text);
+    };
+
+    window.runAIChefInput = function() {
+      const inp = document.getElementById('aiPromptInput');
+      if (!inp || !inp.value.trim()) return;
+      runAIChef(inp.value.trim());
+    };
+
+    window.resetAIChef = function() {
+      TG.haptic('light');
+      state.aiMod = null;
+      showToast('Возвращён оригинальный рецепт');
+      render();
+    };
+
+    window.addRecipeToCart = function(recipeId) {
+      TG.haptic('success');
+      const mod = (state.aiMod && state.aiMod.recipeId === recipeId) ? state.aiMod.ingredients : null;
+      const existing = state.cartRecipes.find(x => x.recipeId === recipeId);
+      if (existing) {
+        existing.servings = state.servings;
+        existing.customIngs = mod;
+      } else {
+        state.cartRecipes.push({ recipeId, servings: state.servings, customIngs: mod });
+      }
+      showToast('Добавлено в Умную корзину!');
+      render();
+    };
+
+    window.removeCartRecipe = function(idx) {
+      TG.haptic('light');
+      state.cartRecipes.splice(idx, 1);
+      render();
+    };
+
+    window.clearCart = function() {
+      TG.haptic('medium');
+      state.cartRecipes = [];
+      state.boughtItems = {};
+      showToast('Корзина очищена');
+      render();
+    };
+
+    window.selectStore = function(storeId) {
+      TG.haptic('select');
+      state.selectedStore = storeId;
+      render();
+    };
+
+    window.toggleBought = function(ingId) {
+      TG.haptic('select');
+      state.boughtItems[ingId] = !state.boughtItems[ingId];
+      render();
+    };
+
+    window.openStoreProduct = function(storeId, productName) {
+      const st = STORES.find(s => s.id === storeId);
+      if (st) TG.openLink(st.url(productName));
+    };
+
+    window.copyShoppingList = function() {
+      const items = getAggregatedCart();
+      const ranking = getStoreRanking(items);
+      const st = ranking.find(s => s.id === state.selectedStore) || ranking[0];
+      const lines = [
+        `🛒 Список покупок (${st.name}):`,
+        ...items.map(i => {
+          const p = Math.round(i.qty * i.meta.pricePerUnit * st.mult);
+          const mark = state.boughtItems[i.id] ? '✅' : '▫️';
+          return `${mark} ${i.meta.name} — ${i.qty} ${i.meta.unit} (~${p} ₽)`;
+        }),
+        `\nИтого осталось: ~${st.remaining.toLocaleString('ru-RU')} ₽`
+      ];
+      const text = lines.join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        TG.haptic('success');
+        showToast('Список покупок скопирован!');
+      } catch (e) {
+        showToast('Не удалось скопировать');
+      }
+      document.body.removeChild(ta);
+    };
+
+    /* ==========================================================================
+       11. BOOTSTRAP
+       ========================================================================== */
+    TG.init();
+    render();
+  </script>
+</body>
+</html>
